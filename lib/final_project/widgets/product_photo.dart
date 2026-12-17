@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../models/product.dart';
 import '../providers/favorites_provider.dart';
+import '../services/thumbnail_service.dart';
 
 class ProductPhoto extends StatelessWidget {
   final String url;
-  const ProductPhoto(this.url, {super.key});
+  final bool thumbnail;
+  const ProductPhoto(this.url, {super.key, this.thumbnail = false});
   @override
   Widget build(BuildContext context) {
     const fallback = Center(child: Icon(Icons.checkroom_outlined, size: 42));
@@ -14,6 +16,24 @@ class ProductPhoto extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: url.isEmpty
           ? fallback
+          : thumbnail
+          ? FutureBuilder(
+              key: ValueKey(url),
+              future: ThumbnailService.load(url),
+              builder: (_, result) {
+                if (result.hasError) return fallback;
+                if (!result.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator.adaptive(),
+                  );
+                }
+                return Image.memory(
+                  result.requireData,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => fallback,
+                );
+              },
+            )
           : Image.network(
               url,
               fit: BoxFit.contain,

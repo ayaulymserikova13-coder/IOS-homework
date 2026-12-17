@@ -52,8 +52,9 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 FilledButton(
                   onPressed: () {
-                    if (form.currentState?.validate() == true)
+                    if (form.currentState?.validate() == true) {
                       Navigator.pop(context, name);
+                    }
                   },
                   child: const Text('Save'),
                 ),
@@ -75,12 +76,13 @@ class ProfileScreen extends StatelessWidget {
     try {
       await context.read<AccountProvider>().logout();
     } catch (_) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Could not sign out. Please try again.'),
           ),
         );
+      }
     }
   }
 

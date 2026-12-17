@@ -39,6 +39,15 @@ class _DetailState extends State<ProductDetailScreen> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.scrolledUnder)
+              ? colors.surface
+              : Colors.transparent,
+        ),
+        actions: [Heart(p), const SizedBox(width: 6)],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
@@ -50,7 +59,9 @@ class _DetailState extends State<ProductDetailScreen> {
         ),
       ),
       body: SafeArea(
+        top: false,
         child: ListView(
+          padding: EdgeInsets.zero,
           children: [
             SizedBox(
               height: (MediaQuery.sizeOf(context).height * .49).clamp(
@@ -95,8 +106,6 @@ class _DetailState extends State<ProductDetailScreen> {
                       );
                     },
                   ),
-                  const Positioned(top: 6, left: 6, child: BackButton()),
-                  Positioned(top: 6, right: 6, child: Heart(p)),
                 ],
               ),
             ),

@@ -36,7 +36,10 @@ class OrdersScreen extends StatelessWidget {
                           leading: SizedBox(
                             width: 48,
                             height: 56,
-                            child: ProductPhoto(item.product.thumbnail),
+                            child: ProductPhoto(
+                              item.product.thumbnail,
+                              thumbnail: true,
+                            ),
                           ),
                           title: Text(item.product.title),
                           subtitle: Text(

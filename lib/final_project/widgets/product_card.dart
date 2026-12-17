@@ -51,7 +51,10 @@ class ProductCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Hero(tag: tag, child: ProductPhoto(product.thumbnail)),
+              Hero(
+                tag: tag,
+                child: ProductPhoto(product.thumbnail, thumbnail: true),
+              ),
               Positioned(top: 0, right: 0, child: Heart(product)),
             ],
           ),

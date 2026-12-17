@@ -36,11 +36,12 @@ class _SignInState extends State<SignInScreen> {
       );
       if (mounted) Navigator.pop(context);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           error = 'Unable to sign in. Check your test account and connection.';
         });
+      }
     }
   }
 

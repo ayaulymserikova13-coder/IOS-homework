@@ -1,11 +1,10 @@
-import '../theme/app_theme.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_photo.dart';
 
@@ -69,9 +68,13 @@ class _HomeState extends State<HomeScreen> {
   }
 
   void toggleSearch() {
-    reset();
+    timer?.cancel();
+    search.clear();
     if (scroll.hasClients) scroll.jumpTo(0);
-    setState(() => searching = !searching);
+    setState(() {
+      query = '';
+      searching = !searching;
+    });
   }
 
   @override
@@ -197,7 +200,7 @@ class _HomeState extends State<HomeScreen> {
                                           );
                                           WidgetsBinding.instance
                                               .addPostFrameCallback((_) {
-                                                if (scroll.hasClients)
+                                                if (scroll.hasClients) {
                                                   scroll.animateTo(
                                                     height.clamp(
                                                       0.0,
@@ -210,6 +213,7 @@ class _HomeState extends State<HomeScreen> {
                                                     ),
                                                     curve: Curves.easeOut,
                                                   );
+                                                }
                                               });
                                         },
                                         child: const Text(

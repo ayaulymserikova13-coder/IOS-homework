@@ -6,7 +6,7 @@ const categories = {
   'womens-jewellery': 'Jewellery',
   'womens-watches': 'Watches',
 };
-String money(double value) => '\${value.toStringAsFixed(2)}';
+String money(num value) => '\$${value.toStringAsFixed(2)}';
 
 class Product {
   final int id;

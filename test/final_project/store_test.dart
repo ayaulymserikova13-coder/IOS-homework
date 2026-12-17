@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
+import 'package:ios_homework/final_project/services/thumbnail_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ios_homework/final_project/main.dart';
+import 'package:ios_homework/final_project/models/store_order.dart';
+import 'package:ios_homework/final_project/models/account.dart';
+import 'package:ios_homework/final_project/providers/account_provider.dart';
+import 'package:ios_homework/final_project/services/auth_service.dart';
+import 'package:ios_homework/final_project/screens/profile_screen.dart';
+import 'package:ios_homework/final_project/theme/app_theme.dart';
+import 'package:provider/provider.dart';
 import 'package:ios_homework/final_project/models/product.dart';
 import 'package:ios_homework/final_project/providers/cart_provider.dart';
 import 'package:ios_homework/final_project/providers/favorites_provider.dart';
@@ -24,6 +33,19 @@ class SampleApi extends ApiService {
   Future<List<Product>> fetchProducts() async => [dress(12.25)];
 }
 
+class SampleAuth extends AuthService {
+  @override
+  Future<Account?> restore() async => null;
+  @override
+  Future<Account> login(String username, String password) async => Account(
+    int.parse(username),
+    'Test Customer $username',
+    'test$username@example.org',
+  );
+  @override
+  Future<void> logout() async {}
+}
+
 void main() {
   late StorageService storage;
   final p = dress(12.25);
@@ -33,6 +55,136 @@ void main() {
     storage = await StorageService.open();
   });
   test('integer price', () => expect(dress(12).price, 12.0));
+  test('USD prices have a dollar sign and two decimal places', () {
+    expect(money(79.99), r'$79.99');
+    expect(money(49.99), r'$49.99');
+    expect(money(129), r'$129.00');
+    expect(money(15999.99), r'$15999.99');
+  });
+  testWidgets('ProductCard renders a dollar price', (tester) async {
+    await tester.pumpWidget(ChicApp(storage, SampleApi()));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(ProductCard),
+        matching: find.text(r'$12.25'),
+      ),
+      findsOneWidget,
+    );
+  });
+  test('thumbnail removes only transparent margins', () {
+    final sample = img.Image(width: 80, height: 80, numChannels: 4);
+    img.fillRect(
+      sample,
+      x1: 24,
+      y1: 12,
+      x2: 55,
+      y2: 67,
+      color: img.ColorRgba8(0, 0, 0, 255),
+    );
+    final result = img.decodePng(trimThumbnail(img.encodePng(sample)))!;
+    expect(result.width, lessThan(80));
+    expect(result.where((pixel) => pixel.a > 0).length, 32 * 56);
+  });
+  test('orders are separate snapshots, even after reload', () async {
+    final cart = CartProvider(storage)
+      ..addItem(p, 'S')
+      ..addItem(p, 'S');
+    final order = StoreOrder.snapshot(cart.items);
+    expect(await storage.saveOrder('guest', order), isTrue);
+    cart.clearCart();
+    cart.addItem(p, 'M');
+    expect(
+      await storage.saveOrder('2', StoreOrder.snapshot(cart.items)),
+      isTrue,
+    );
+    await storage.pending;
+    await storage.prefs?.reload();
+    final saved = storage.orders('guest').single;
+    expect(saved.number, order.number);
+    expect(saved.date, order.date);
+    expect(saved.items.single.quantity, 2);
+    expect(saved.items.single.size, 'S');
+    expect(saved.total, 24.5);
+    expect(storage.orders('2').single.items.single.size, 'M');
+    expect(storage.orders('3'), isEmpty);
+    expect(await StorageService(null).saveOrder('guest', order), isFalse);
+  });
+  testWidgets('guest, sign in, private name and logout at 320 in dark mode', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 650));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final account = AccountProvider(storage, SampleAuth());
+    await account.restore();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: account),
+          ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
+          ChangeNotifierProvider(create: (_) => CartProvider(storage)),
+          ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),
+        ],
+        child: MaterialApp(theme: chicTheme(true), home: ProfileScreen((_) {})),
+      ),
+    );
+    expect(find.text('Shopping as a guest'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.enterText(find.byType(TextFormField).first, '1');
+    await tester.enterText(find.byType(TextFormField).last, 'sample');
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Test Customer 1'), findsOneWidget);
+    expect(find.text('test1@example.org'), findsOneWidget);
+    account.rename('Private name');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign out'));
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shopping as a guest'), findsOneWidget);
+    await account.login('2', 'sample');
+    await tester.pumpAndSettle();
+    expect(find.text('Private name'), findsNothing);
+    expect(account.owner, '2');
+  });
+  testWidgets('profile shortcuts, empty lists and banner search', (
+    tester,
+  ) async {
+    await tester.pumpWidget(ChicApp(storage, SampleApi()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shop dresses →'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop dresses →'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'absent');
+    await tester.pump(const Duration(milliseconds: 410));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching pieces'), findsOneWidget);
+    await tester.tap(find.text('View all'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductCard), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your wishlist is empty'), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shopping cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsOneWidget);
+  });
   test('decimal price', () => expect(p.price, 12.25));
   test('combine same size and separate other sizes', () {
     final cart = CartProvider(storage)
@@ -146,6 +298,16 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
+    expect(storage.orders('guest').single.total, 12.25);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My orders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Order #'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Size S'), findsOneWidget);
+    expect(find.textContaining('123456789'), findsNothing);
+    expect(find.textContaining('Demo street'), findsNothing);
   });
   testWidgets('open a product from a cold start and reject an invalid link', (
     tester,
