@@ -22,8 +22,8 @@ class _MainState extends State<MainScreen> {
   Widget badge(IconData icon, int count) => Badge.count(
     count: count,
     isLabelVisible: count > 0,
-    backgroundColor: Theme.of(context).colorScheme.primary,
-    textColor: Theme.of(context).colorScheme.onPrimary,
+    backgroundColor: const Color(0xffe7dce6),
+    textColor: const Color(0xff471b35),
     child: Icon(icon),
   );
   @override
@@ -40,34 +40,44 @@ class _MainState extends State<MainScreen> {
             HomeScreen(widget.api),
             FavoritesScreen(explore),
             CartScreen(explore),
-            const ProfileScreen(),
+            ProfileScreen((tab) => setState(() => index = tab)),
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: index,
-        selectedFontSize: 12,
-        onTap: (value) => setState(() => index = value),
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Home',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Theme.of(context).dividerColor),
           ),
-          BottomNavigationBarItem(
-            icon: badge(Icons.favorite_border, saved),
-            label: 'Favorites',
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: BottomNavigationBar(
+            type: BottomNavigationBarType.fixed,
+            currentIndex: index,
+            selectedFontSize: 12,
+            onTap: (value) => setState(() => index = value),
+            items: [
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.home_outlined),
+
+                label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: badge(Icons.favorite_border, saved),
+                label: 'Favorites',
+              ),
+              BottomNavigationBarItem(
+                icon: badge(Icons.shopping_bag_outlined, cart),
+                label: 'Cart',
+              ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.person_outline),
+                label: 'Profile',
+              ),
+            ],
           ),
-          BottomNavigationBarItem(
-            icon: badge(Icons.shopping_bag_outlined, cart),
-            label: 'Cart',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }

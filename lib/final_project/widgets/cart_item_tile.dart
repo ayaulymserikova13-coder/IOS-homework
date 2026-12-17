@@ -12,61 +12,61 @@ class CartItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = context.read<CartProvider>();
-    return Column(
+    final width = (MediaQuery.sizeOf(context).width * .3).clamp(80.0, 155.0);
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            SizedBox(
-              width: 88,
-              height: 108,
-              child: ProductPhoto(item.product.thumbnail),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.product.title,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+        SizedBox(
+          width: width,
+          height: width * 1.32,
+          child: ProductPhoto(item.product.thumbnail, thumbnail: true),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.product.title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (item.size != null)
+                Text(
+                  'Size  ${item.size}',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                  if (item.size != null) Text('Size  ${item.size}'),
-                  Text(money(item.product.price)),
+                ),
+              const SizedBox(height: 6),
+              Text(money(item.product.price)),
+              const SizedBox(height: 8),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: 'Decrease',
+                    icon: const Icon(Icons.remove, size: 18),
+                    onPressed: item.quantity == 1
+                        ? null
+                        : () => cart.decreaseQuantity(item),
+                  ),
+                  Text('${item.quantity}'),
+                  IconButton(
+                    tooltip: 'Increase',
+                    icon: const Icon(Icons.add, size: 18),
+                    onPressed: () => cart.increaseQuantity(item),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove',
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    onPressed: () => cart.removeItem(item),
+                  ),
                 ],
               ),
-            ),
-          ],
-        ),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          children: [
-            IconButton(
-              tooltip: 'Remove',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => cart.removeItem(item),
-            ),
-            IconButton(
-              tooltip: 'Decrease',
-              icon: const Icon(Icons.remove),
-              onPressed: item.quantity == 1
-                  ? null
-                  : () => cart.decreaseQuantity(item),
-            ),
-            Text('${item.quantity}'),
-            IconButton(
-              tooltip: 'Increase',
-              icon: const Icon(Icons.add),
-              onPressed: () => cart.increaseQuantity(item),
-            ),
-            Text(
-              money(item.subtotal),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

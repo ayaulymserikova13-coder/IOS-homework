@@ -1,3 +1,6 @@
+import 'providers/account_provider.dart';
+import 'services/auth_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,6 +26,10 @@ class ChicApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
+      ChangeNotifierProvider(
+        lazy: false,
+        create: (_) => AccountProvider(storage, AuthService())..restore(),
+      ),
       ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
       ChangeNotifierProvider(create: (_) => CartProvider(storage)),
       ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),

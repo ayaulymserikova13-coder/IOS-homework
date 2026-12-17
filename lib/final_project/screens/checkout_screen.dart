@@ -1,3 +1,7 @@
+import '../providers/account_provider.dart';
+import '../models/store_order.dart';
+import '../theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +16,7 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutState extends State<CheckoutScreen> {
   final form = GlobalKey<FormState>();
+  bool saving = false;
   Future<void> submit() async {
     if (form.currentState?.validate() != true) return;
     final cart = context.read<CartProvider>();
@@ -35,47 +40,78 @@ class _CheckoutState extends State<CheckoutScreen> {
       ),
     );
     if (!mounted || confirmed != true) return;
-    cart.clearCart();
+    final account = context.read<AccountProvider>();
+    setState(() => saving = true);
+    final saved = await account.storage.saveOrder(
+      account.owner,
+      StoreOrder.snapshot(cart.items),
+    );
+    if (saved) cart.clearCart();
+    if (!mounted) return;
+    if (!saved) {
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save this order. Your bag is unchanged.'),
+        ),
+      );
+      return;
+    }
     Navigator.pop(context, true);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Checkout')),
-    body: SafeArea(
-      child: Form(
-        key: form,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text(
-              'Demo order only. Use sample details. Nothing is sent or charged.',
-            ),
-            for (final label in ['Name', 'Phone', 'Address'])
-              Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: TextFormField(
-                  decoration: InputDecoration(labelText: label),
-                  keyboardType: label == 'Phone'
-                      ? TextInputType.phone
-                      : TextInputType.text,
-                  validator: (value) {
-                    final text = value?.trim() ?? '';
-                    if (text.length < 2) {
-                      return 'Enter your ${label.toLowerCase()}';
-                    }
-                    if (label == 'Phone' &&
-                        !RegExp(r'^\+?\d{7,15}$')
-                            .hasMatch(text.replaceAll(RegExp(r'[ ()-]'), ''))) {
-                      return 'Enter 7–15 digits';
-                    }
-                    return null;
-                  },
-                ),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !saving,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('Checkout')),
+      body: SafeArea(
+        child: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const Text('Delivery details', style: headline),
+              const SizedBox(height: 10),
+              const Text(
+                'Demo order only. Use sample details. Nothing is sent or charged.',
               ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: submit, child: const Text('Review order')),
-          ],
+              for (final label in ['Name', 'Phone', 'Address'])
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: TextFormField(
+                    decoration: InputDecoration(labelText: label),
+                    keyboardType: label == 'Phone'
+                        ? TextInputType.phone
+                        : TextInputType.text,
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      if (text.length < 2) {
+                        return 'Enter your ${label.toLowerCase()}';
+                      }
+                      if (label == 'Phone' &&
+                          !RegExp(
+                            r'^\+?\d{7,15}$',
+                          ).hasMatch(text.replaceAll(RegExp(r'[ ()-]'), ''))) {
+                        return 'Enter 7–15 digits';
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+              const SizedBox(height: 24),
+              const Divider(height: 28),
+              Text(
+                'Total   ${money(context.read<CartProvider>().totalPrice)}',
+                style: headline.copyWith(fontSize: 22),
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: saving ? null : submit,
+                child: Text(saving ? 'Saving…' : 'Review order'),
+              ),
+            ],
+          ),
         ),
       ),
     ),

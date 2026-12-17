@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../models/store_order.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,6 +30,27 @@ class StorageService {
     } catch (_) {
       return [];
     }
+  }
+
+  List<StoreOrder> orders(String owner) =>
+      items('orders.$owner', StoreOrder.fromJson);
+  Future<bool> saveOrder(String owner, StoreOrder order) async {
+    final store = prefs;
+    if (store == null || order.items.isEmpty) return false;
+    final key = 'chic.orders.$owner';
+    try {
+      final data = jsonEncode([order, ...orders(owner)]);
+      if (await store.setString(key, data)) return true;
+    } catch (_) {
+      debugPrint('Order could not be saved');
+    }
+    // SharedPreferences updates its cache before the platform write finishes.
+    try {
+      await store.reload();
+    } catch (_) {
+      debugPrint('Could not reload preferences');
+    }
+    return false;
   }
 
   Future<void> pending = Future.value();

@@ -1,3 +1,5 @@
+import '../models/account.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -6,7 +8,7 @@ import 'package:http/http.dart' as http;
 class AuthService {
   static const vault = FlutterSecureStorage();
   static const key = 'chic.access';
-  Future<String?> restore() async {
+  Future<Account?> restore() async {
     final token = await vault.read(key: key);
     if (token == null) return null;
     final response = await http
@@ -20,10 +22,10 @@ class AuthService {
       return null;
     }
     if (response.statusCode != 200) throw const FormatException();
-    return jsonDecode(response.body)['username'] as String;
+    return Account.fromJson(jsonDecode(response.body));
   }
 
-  Future<String> login(String username, String password) async {
+  Future<Account> login(String username, String password) async {
     final response = await http
         .post(
           Uri.parse('https://dummyjson.com/auth/login'),
@@ -35,8 +37,9 @@ class AuthService {
     final data = jsonDecode(response.body);
     final token = data['accessToken'] as String;
     if (token.isEmpty) throw const FormatException();
+    final account = Account.fromJson(data);
     await vault.write(key: key, value: token);
-    return data['username'] as String;
+    return account;
   }
 
   Future<void> logout() => vault.delete(key: key);
