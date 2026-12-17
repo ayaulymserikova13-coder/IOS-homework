@@ -43,10 +43,11 @@ class _HomeState extends State<HomeScreen> {
         if (!result.any((p) => p.category == category)) category = null;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error = e is String ? e : 'Unable to load the collection.',
         );
+      }
     }
   }
 

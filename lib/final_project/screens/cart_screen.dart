@@ -50,12 +50,13 @@ class CartScreen extends StatelessWidget {
                             builder: (_) => const CheckoutScreen(),
                           ),
                         );
-                        if (context.mounted && done == true)
+                        if (context.mounted && done == true) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Demo order created successfully.'),
                             ),
                           );
+                        }
                       },
                       child: const Text('Checkout'),
                     ),

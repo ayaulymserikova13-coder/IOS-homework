@@ -7,6 +7,7 @@ import 'providers/favorites_provider.dart';
 import 'services/storage_service.dart';
 import 'services/api_service.dart';
 import 'screens/main_screen.dart';
+import 'screens/link_screen.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -35,7 +36,22 @@ class ChicApp extends StatelessWidget {
         themeMode: context.watch<ThemeProvider>().isDarkMode
             ? ThemeMode.dark
             : ThemeMode.light,
-        home: MainScreen(api),
+        routes: {'/': (_) => MainScreen(api)},
+        onGenerateInitialRoutes: (name) => [
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/'),
+            builder: (_) => MainScreen(api),
+          ),
+          if (name != '/')
+            MaterialPageRoute(
+              settings: RouteSettings(name: name),
+              builder: (_) => LinkScreen(name, api),
+            ),
+        ],
+        onGenerateRoute: (settings) => MaterialPageRoute(
+          settings: settings,
+          builder: (_) => LinkScreen(settings.name ?? '', api),
+        ),
       ),
     ),
   );

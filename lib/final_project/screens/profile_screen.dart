@@ -156,10 +156,11 @@ class _ProfileState extends State<ProfileScreen> {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () {
-                      if (form.currentState?.validate() == true)
+                      if (form.currentState?.validate() == true) {
                         request(
                           () => auth.login(username.text.trim(), password.text),
                         );
+                      }
                     },
                     child: const Text('Sign in'),
                   ),

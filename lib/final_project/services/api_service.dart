@@ -6,7 +6,12 @@ import 'package:http/http.dart' as http;
 import '../models/product.dart';
 
 class ApiService {
-  Future<List<Product>> fetchProducts() async {
+  Future<List<Product>>? _loading;
+  Future<List<Product>> fetchProducts() {
+    return _loading ??= _download().whenComplete(() => _loading = null);
+  }
+
+  Future<List<Product>> _download() async {
     try {
       final uri = Uri.https('dummyjson.com', '/products', {
         'limit': '0',

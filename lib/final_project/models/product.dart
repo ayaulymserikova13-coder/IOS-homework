@@ -25,10 +25,12 @@ class Product {
     this.rating,
   });
   List<String> get sizes {
-    if (category == 'womens-shoes')
+    if (category == 'womens-shoes') {
       return const ['36', '37', '38', '39', '40', '41'];
-    if (category == 'tops' || category == 'womens-dresses')
+    }
+    if (category == 'tops' || category == 'womens-dresses') {
       return const ['XS', 'S', 'M', 'L', 'XL'];
+    }
     return const [];
   }
 

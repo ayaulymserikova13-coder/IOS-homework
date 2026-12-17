@@ -61,12 +61,14 @@ class _CheckoutState extends State<CheckoutScreen> {
                       : TextInputType.text,
                   validator: (value) {
                     final text = value?.trim() ?? '';
-                    if (text.length < 2)
+                    if (text.length < 2) {
                       return 'Enter your ${label.toLowerCase()}';
+                    }
                     if (label == 'Phone' &&
                         !RegExp(r'^\+?\d{7,15}$')
-                            .hasMatch(text.replaceAll(RegExp(r'[ ()-]'), '')))
+                            .hasMatch(text.replaceAll(RegExp(r'[ ()-]'), ''))) {
                       return 'Enter 7–15 digits';
+                    }
                     return null;
                   },
                 ),
