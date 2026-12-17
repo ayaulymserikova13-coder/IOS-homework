@@ -9,27 +9,25 @@ class ProductGrid extends StatelessWidget {
   final String source;
   const ProductGrid(this.products, this.source, {super.key});
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => SliverLayoutBuilder(
     builder: (context, box) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final columns = (box.maxWidth / (150 * scale.clamp(1, 1.6)))
+      final columns = (box.crossAxisExtent / (150 * scale.clamp(1, 1.6)))
           .floor()
           .clamp(1, 6);
-      final width = (box.maxWidth - 32 - 14 * (columns - 1)) / columns;
-      return GridView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: products.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisExtent: width * 1.23 + 80 * scale + 12,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 14,
-        ),
-        itemBuilder: (_, i) => ProductCard(
-          products[i],
-          '$source-${products[i].id}',
-          i % 4 == 1 || i % 4 == 2,
+      final width = (box.crossAxisExtent - 28 - 8 * (columns - 1)) / columns;
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+        sliver: SliverGrid.builder(
+          itemCount: products.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisExtent: width * 1.15 + 60 * scale + 10,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 8,
+          ),
+          itemBuilder: (_, i) =>
+              ProductCard(products[i], '$source-${products[i].id}'),
         ),
       );
     },
@@ -39,11 +37,9 @@ class ProductGrid extends StatelessWidget {
 class ProductCard extends StatelessWidget {
   final Product product;
   final String tag;
-  final bool blush;
-  const ProductCard(this.product, this.tag, this.blush, {super.key});
+  const ProductCard(this.product, this.tag, {super.key});
   @override
   Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(18),
     onTap: () => Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => ProductDetailScreen(product, tag)),
@@ -55,39 +51,40 @@ class ProductCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Hero(
-                tag: tag,
-                child: ProductPhoto(product.thumbnail, blush: blush),
-              ),
+              Hero(tag: tag, child: ProductPhoto(product.thumbnail)),
               Positioned(top: 0, right: 0, child: Heart(product)),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           product.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.25,
-            fontWeight: FontWeight.w500,
-          ),
+          style: const TextStyle(fontSize: 14, height: 1.22),
         ),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 10,
+        const SizedBox(height: 3),
+        Row(
           children: [
-            Text(
-              money(product.price),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(
+                money(product.price),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.25,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
-            if (product.rating != null)
+            if (product.rating != null &&
+                MediaQuery.textScalerOf(context).scale(14) <= 15)
               Text(
                 '★ ${product.rating}',
                 style: TextStyle(
-                  fontSize: 13,
-                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: 11,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
           ],

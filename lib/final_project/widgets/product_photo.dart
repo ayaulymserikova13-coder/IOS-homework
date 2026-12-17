@@ -6,18 +6,12 @@ import '../providers/favorites_provider.dart';
 
 class ProductPhoto extends StatelessWidget {
   final String url;
-  final bool blush;
-  const ProductPhoto(this.url, {super.key, this.blush = false});
+  const ProductPhoto(this.url, {super.key});
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     const fallback = Center(child: Icon(Icons.checkroom_outlined, size: 42));
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: blush ? colors.tertiaryContainer : colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: url.isEmpty
           ? fallback
           : Image.network(
@@ -43,14 +37,11 @@ class Heart extends StatelessWidget {
       tooltip: selected ? 'Remove from favorites' : 'Save to favorites',
       onPressed: () =>
           context.read<FavoritesProvider>().toggleFavorite(product),
-      icon: CircleAvatar(
-        radius: 17,
-        backgroundColor: colors.surface,
-        child: Icon(
-          selected ? Icons.favorite : Icons.favorite_border,
-          size: 20,
-          color: selected ? colors.primary : colors.onSurface,
-        ),
+      icon: Icon(
+        selected ? Icons.favorite : Icons.favorite_border,
+        size: 23,
+        color: selected ? colors.primary : colors.onSurface,
+        shadows: [Shadow(color: colors.surface, blurRadius: 5)],
       ),
     );
   }
@@ -58,6 +49,7 @@ class Heart extends StatelessWidget {
 
 class StoreMessage extends StatelessWidget {
   final String title, label;
+  final String? subtitle;
   final VoidCallback action;
   final IconData icon;
   const StoreMessage(
@@ -65,6 +57,7 @@ class StoreMessage extends StatelessWidget {
     this.label,
     this.action,
     this.icon, {
+    this.subtitle,
     super.key,
   });
   @override
@@ -80,6 +73,11 @@ class StoreMessage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: headlineStyle(context),
           ),
+          if (subtitle != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(subtitle ?? '', textAlign: TextAlign.center),
+            ),
           const SizedBox(height: 20),
           FilledButton(onPressed: action, child: Text(label)),
         ],

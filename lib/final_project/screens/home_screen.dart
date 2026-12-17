@@ -1,3 +1,5 @@
+import '../theme/app_theme.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,6 +17,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeState extends State<HomeScreen> {
+  final scroll = ScrollController();
+  final filtersScroll = ScrollController();
+  bool searching = false;
   final search = TextEditingController();
   Timer? timer;
   String query = '';
@@ -29,6 +34,8 @@ class _HomeState extends State<HomeScreen> {
   @override
   void dispose() {
     timer?.cancel();
+    scroll.dispose();
+    filtersScroll.dispose();
     search.dispose();
     super.dispose();
   }
@@ -54,10 +61,17 @@ class _HomeState extends State<HomeScreen> {
   void reset() {
     timer?.cancel();
     search.clear();
+    if (filtersScroll.hasClients) filtersScroll.jumpTo(0);
     setState(() {
       query = '';
       category = null;
     });
+  }
+
+  void toggleSearch() {
+    reset();
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() => searching = !searching);
   }
 
   @override
@@ -78,26 +92,45 @@ class _HomeState extends State<HomeScreen> {
         (key) => all?.any((p) => p.category == key) ?? false,
       ),
     ];
+    final colors = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    final height = (size.width * .73).clamp(
+      160.0,
+      (size.height * .4).clamp(160.0, 480.0),
+    );
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'CHIC',
-          style: TextStyle(
-            fontFamily: 'serif',
-            letterSpacing: 6,
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        centerTitle: true,
+        toolbarHeight: 64,
+        title: searching
+            ? TextField(
+                controller: search,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Search',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.clear),
+                    onPressed: reset,
+                  ),
+                ),
+                onChanged: (value) {
+                  timer?.cancel();
+                  timer = Timer(const Duration(milliseconds: 400), () {
+                    if (scroll.hasClients) scroll.jumpTo(0);
+                    setState(() => query = value.trim().toLowerCase());
+                  });
+                },
+              )
+            : const FittedBox(child: Text('CHIC', style: logo)),
         actions: [
-          if (MediaQuery.textScalerOf(context).scale(14) < 20)
-            const Padding(
-              padding: EdgeInsets.only(right: 18),
-              child: Text(
-                'THE COLLECTION',
-                style: TextStyle(fontSize: 11, letterSpacing: 1.6),
-              ),
-            ),
+          IconButton(
+            tooltip: searching ? 'Close search' : 'Search',
+            onPressed: toggleSearch,
+            icon: Icon(searching ? Icons.close : Icons.search),
+          ),
+          const SizedBox(width: 6),
         ],
       ),
       body: error != null
@@ -109,86 +142,174 @@ class _HomeState extends State<HomeScreen> {
             )
           : all == null
           ? const Center(child: CircularProgressIndicator())
-          : LayoutBuilder(
-              builder: (context, box) => Column(
-                children: [
-                  if (box.maxHeight > 85)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      child: TextField(
-                        controller: search,
-                        decoration: InputDecoration(
-                          hintText: 'Search the collection',
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: ValueListenableBuilder(
-                            valueListenable: search,
-                            builder: (_, value, _) => value.text.isEmpty
-                                ? const SizedBox.shrink()
-                                : IconButton(
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () {
-                                      timer?.cancel();
-                                      search.clear();
-                                      setState(() => query = '');
-                                    },
-                                  ),
-                          ),
-                        ),
-                        onChanged: (value) {
-                          timer?.cancel();
-                          timer = Timer(
-                            const Duration(milliseconds: 400),
-                            () => setState(
-                              () => query = value.trim().toLowerCase(),
+          : RefreshIndicator(
+              onRefresh: load,
+              child: CustomScrollView(
+                controller: scroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  if (!searching && filters.contains('womens-dresses'))
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: height,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/final_project/after_hours.png',
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
                             ),
-                          );
-                        },
-                      ),
-                    ),
-                  if (box.maxHeight > 175)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          for (final key in filters)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                shape: const StadiumBorder(),
-                                side: BorderSide.none,
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerLow,
-                                showCheckmark: false,
-                                label: Text(categories[key] ?? 'All'),
-                                selected: category == key,
-                                onSelected: (_) =>
-                                    setState(() => category = key),
+                            Positioned(
+                              left: 20,
+                              bottom: 14,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: size.width * .43,
+                                  maxHeight: height - 24,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomLeft,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'After\nHours',
+                                        style: headline.copyWith(
+                                          fontSize: 44,
+                                          height: .98,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      TextButton(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          padding: EdgeInsets.zero,
+                                        ),
+                                        onPressed: () {
+                                          reset();
+                                          setState(
+                                            () => category = 'womens-dresses',
+                                          );
+                                          WidgetsBinding.instance
+                                              .addPostFrameCallback((_) {
+                                                if (scroll.hasClients)
+                                                  scroll.animateTo(
+                                                    height.clamp(
+                                                      0.0,
+                                                      scroll
+                                                          .position
+                                                          .maxScrollExtent,
+                                                    ),
+                                                    duration: const Duration(
+                                                      milliseconds: 350,
+                                                    ),
+                                                    curve: Curves.easeOut,
+                                                  );
+                                              });
+                                        },
+                                        child: const Text(
+                                          'Shop dresses →',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text('The Edit', style: headline),
+                              ),
+                              TextButton(
+                                onPressed: reset,
+                                child: const Text(
+                                  'View all',
+                                  style: TextStyle(
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SingleChildScrollView(
+                            controller: filtersScroll,
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final key in filters)
+                                  InkWell(
+                                    onTap: () => setState(() => category = key),
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 46,
+                                      ),
+                                      alignment: Alignment.center,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 15,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            width: 2,
+                                            color: key == category
+                                                ? colors.primary
+                                                : Colors.transparent,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        categories[key] ?? 'All',
+                                        style: TextStyle(
+                                          color: key == category
+                                              ? colors.primary
+                                              : colors.onSurface,
+                                          fontWeight: key == category
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const Divider(),
                         ],
                       ),
                     ),
-                  Expanded(
-                    child: visible.isEmpty
-                        ? StoreMessage(
-                            'No matching pieces',
-                            'Clear filters',
-                            reset,
-                            Icons.search_off,
-                          )
-                        : RefreshIndicator(
-                            onRefresh: load,
-                            child: ProductGrid(visible, 'home'),
-                          ),
                   ),
+                  if (visible.isEmpty)
+                    SliverToBoxAdapter(
+                      child: StoreMessage(
+                        'No matching pieces',
+                        'Clear filters',
+                        reset,
+                        Icons.search_off,
+                      ),
+                    )
+                  else
+                    ProductGrid(visible, 'home'),
                 ],
               ),
             ),

@@ -12,15 +12,24 @@ class FavoritesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = context.watch<FavoritesProvider>().favorites;
     return Scaffold(
-      appBar: AppBar(title: const Text('Favorites')),
+      appBar: AppBar(
+        title: const Text('Wishlist'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: Text('${items.length} saved'),
+          ),
+        ],
+      ),
       body: items.isEmpty
           ? StoreMessage(
               'Your wishlist is empty',
-              'Explore Collection',
+              'Explore collection',
               explore,
               Icons.favorite_border,
+              subtitle: 'Save pieces you love and find them here.',
             )
-          : ProductGrid(items, 'favorites'),
+          : CustomScrollView(slivers: [ProductGrid(items, 'favorites')]),
     );
   }
 }
