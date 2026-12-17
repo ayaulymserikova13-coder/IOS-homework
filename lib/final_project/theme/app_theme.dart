@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+const cherry = Color(0xff920b25);
 const headline = TextStyle(
   fontFamily: 'Bodoni Moda',
   fontSize: 28,
@@ -15,10 +16,10 @@ const logo = TextStyle(
 );
 
 ThemeData chicTheme(bool dark) {
-  final bg = dark ? const Color(0xff171417) : const Color(0xfffcfaf8);
-  final ink = dark ? const Color(0xfffaf6f8) : const Color(0xff201c1f);
-  final accent = dark ? const Color(0xffe5c8da) : const Color(0xff471b35);
-  final line = dark ? const Color(0xff3d333a) : const Color(0xffe7e0e3);
+  final bg = dark ? const Color(0xff171416) : const Color(0xfffcf9f5);
+  final ink = dark ? const Color(0xfffaf7f4) : const Color(0xff191716);
+  final accent = dark ? const Color(0xffeaa0ae) : cherry;
+  final line = dark ? const Color(0xff40373b) : const Color(0xffe5deda);
   final colors =
       ColorScheme.fromSeed(
         seedColor: accent,
@@ -26,25 +27,52 @@ ThemeData chicTheme(bool dark) {
       ).copyWith(
         primary: accent,
         onPrimary: dark ? bg : Colors.white,
-        surface: dark ? const Color(0xff231e22) : Colors.white,
+        surface: dark ? const Color(0xff241f22) : Colors.white,
         onSurface: ink,
         onSurfaceVariant: dark
-            ? const Color(0xffcbbec6)
-            : const Color(0xff756d72),
+            ? const Color(0xffd0c4c6)
+            : const Color(0xff736c69),
         secondaryContainer: dark
-            ? const Color(0xff503745)
-            : const Color(0xffe7dce6),
+            ? const Color(0xff542c36)
+            : const Color(0xfff3e4e6),
         outlineVariant: line,
         surfaceContainerLow: dark
-            ? const Color(0xff30292e)
-            : const Color(0xfff3eeea),
+            ? const Color(0xff332c2d)
+            : const Color(0xfff1ece7),
       );
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(7));
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
   return ThemeData(
     useMaterial3: true,
     colorScheme: colors,
     scaffoldBackgroundColor: bg,
     dividerColor: line,
+    dialogTheme: DialogThemeData(
+      backgroundColor: colors.surface,
+      shape: shape,
+      titleTextStyle: headline.copyWith(color: ink, fontSize: 24),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: colors.surface,
+      showDragHandle: true,
+      dragHandleColor: line,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: ink,
+      contentTextStyle: TextStyle(color: bg, fontSize: 15),
+      shape: shape,
+    ),
+    badgeTheme: const BadgeThemeData(
+      backgroundColor: cherry,
+      textColor: Colors.white,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? cherry : line,
+      ),
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+    ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: bg,
@@ -55,16 +83,18 @@ ThemeData chicTheme(bool dark) {
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       selectedItemColor: accent,
-      unselectedItemColor: ink,
-      backgroundColor: bg,
+      unselectedItemColor: colors.onSurfaceVariant,
+      backgroundColor: colors.surface,
       elevation: 0,
       selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 50),
+        backgroundColor: cherry,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(48, 52),
         shape: shape,
-        textStyle: headline.copyWith(fontSize: 18),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

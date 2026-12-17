@@ -40,7 +40,7 @@ class CartScreen extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(label)),
-            Flexible(child: Text(value, textAlign: TextAlign.end)),
+            Expanded(child: Text(value, textAlign: TextAlign.end)),
           ],
         ),
       ),

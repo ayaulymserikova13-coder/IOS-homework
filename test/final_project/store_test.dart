@@ -33,6 +33,25 @@ class SampleApi extends ApiService {
   Future<List<Product>> fetchProducts() async => [dress(12.25)];
 }
 
+class SortApi extends ApiService {
+  @override
+  Future<List<Product>> fetchProducts() async => [
+    for (final (id, title, category, price, rating) in [
+      (1, 'Silk dress', 'womens-dresses', 129, 4),
+      (2, 'Silk top', 'tops', 12, 5),
+      (3, 'Black dress', 'womens-dresses', 22, 5),
+      (4, 'Silk gown', 'womens-dresses', 79.99, 5),
+    ])
+      Product.fromJson({
+        'id': id,
+        'title': title,
+        'category': category,
+        'price': price,
+        'rating': rating,
+      }),
+  ];
+}
+
 class SampleAuth extends AuthService {
   @override
   Future<Account?> restore() async => null;
@@ -171,7 +190,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 410));
     await tester.pumpAndSettle();
     expect(find.text('No matching pieces'), findsOneWidget);
-    await tester.tap(find.text('View all'));
+    await tester.tap(find.byTooltip('Clear'));
     await tester.pumpAndSettle();
     expect(find.byType(ProductCard), findsOneWidget);
     await tester.tap(find.text('Profile'));
@@ -186,6 +205,34 @@ void main() {
     expect(find.text('Your cart is empty'), findsOneWidget);
   });
   test('decimal price', () => expect(p.price, 12.25));
+  testWidgets(
+    'sorting respects search and category and restores original order',
+    (tester) async {
+      await tester.pumpWidget(ChicApp(storage, SortApi()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dresses'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Search'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'SILK');
+      await tester.pump(const Duration(milliseconds: 410));
+      await tester.pumpAndSettle();
+      for (final (label, first) in [
+        ('Price: Low to High', 4),
+        ('Price: High to Low', 1),
+        ('Highest Rated', 4),
+        ('Recommended', 1),
+      ]) {
+        await tester.tap(find.text('Sort'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        final cards = tester.widgetList<ProductCard>(find.byType(ProductCard));
+        expect(cards.length, 2);
+        expect(cards.first.product.id, first);
+      }
+    },
+  );
   test('combine same size and separate other sizes', () {
     final cart = CartProvider(storage)
       ..addItem(p, 'M')

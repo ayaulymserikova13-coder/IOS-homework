@@ -11,21 +11,24 @@ class ProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
     builder: (context, box) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final columns = (box.crossAxisExtent / (150 * scale.clamp(1, 1.6)))
-          .floor()
-          .clamp(1, 6);
-      final width = (box.crossAxisExtent - 28 - 8 * (columns - 1)) / columns;
+      final scaler = MediaQuery.textScalerOf(context);
+      final columns =
+          (box.crossAxisExtent / (158 * (scaler.scale(15) / 15).clamp(1, 2)))
+              .floor()
+              .clamp(1, 5);
+      final width = (box.crossAxisExtent - 32 - 12 * (columns - 1)) / columns;
+      final textHeight =
+          2 * scaler.scale(15) * 1.25 + scaler.scale(17) * 1.25 + 18;
       return SliverPadding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
         sliver: SliverGrid.builder(
-          itemCount: products.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisExtent: width * 1.15 + 60 * scale + 10,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 8,
+            mainAxisExtent: width * 1.25 + textHeight,
+            mainAxisSpacing: 21,
+            crossAxisSpacing: 12,
           ),
+          itemCount: products.length,
           itemBuilder: (_, i) =>
               ProductCard(products[i], '$source-${products[i].id}'),
         ),
@@ -39,60 +42,64 @@ class ProductCard extends StatelessWidget {
   final String tag;
   const ProductCard(this.product, this.tag, {super.key});
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ProductDetailScreen(product, tag)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Hero(
-                tag: tag,
-                child: ProductPhoto(product.thumbnail, thumbnail: true),
-              ),
-              Positioned(top: 0, right: 0, child: Heart(product)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          product.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 14, height: 1.22),
-        ),
-        const SizedBox(height: 3),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                money(product.price),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.25,
-                  fontWeight: FontWeight.w500,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ProductDetailScreen(product, tag)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 4 / 5,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Hero(
+                  tag: tag,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: ColoredBox(
+                      color: colors.surfaceContainerLow,
+                      child: FractionallySizedBox(
+                        widthFactor: .88,
+                        heightFactor: .86,
+                        child: ProductPhoto(product.thumbnail, thumbnail: true),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Positioned(top: 1, right: 1, child: Heart(product)),
+              ],
             ),
-            if (product.rating != null &&
-                MediaQuery.textScalerOf(context).scale(14) <= 15)
-              Text(
-                '★ ${product.rating}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
+          ),
+          const SizedBox(height: 10),
+          Text(
+            product.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 15,
+              height: 1.25,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            money(product.price),
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 17,
+              height: 1.25,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

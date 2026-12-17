@@ -103,12 +103,7 @@ class ProfileScreen extends StatelessWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (value != null)
-                Badge.count(
-                  count: value,
-                  backgroundColor: colors.secondaryContainer,
-                  textColor: colors.onSurface,
-                ),
+              if (value != null) Badge.count(count: value),
               const SizedBox(width: 8),
               const Icon(Icons.chevron_right),
             ],

@@ -19,13 +19,8 @@ class MainScreen extends StatefulWidget {
 class _MainState extends State<MainScreen> {
   int index = 0;
   void explore() => setState(() => index = 0);
-  Widget badge(IconData icon, int count) => Badge.count(
-    count: count,
-    isLabelVisible: count > 0,
-    backgroundColor: const Color(0xffe7dce6),
-    textColor: const Color(0xff471b35),
-    child: Icon(icon),
-  );
+  Widget badge(IconData icon, int count) =>
+      Badge.count(count: count, isLabelVisible: count > 0, child: Icon(icon));
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>().totalQuantity;

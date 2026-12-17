@@ -57,11 +57,20 @@ class Heart extends StatelessWidget {
       tooltip: selected ? 'Remove from favorites' : 'Save to favorites',
       onPressed: () =>
           context.read<FavoritesProvider>().toggleFavorite(product),
-      icon: Icon(
-        selected ? Icons.favorite : Icons.favorite_border,
-        size: 23,
-        color: selected ? colors.primary : colors.onSurface,
-        shadows: [Shadow(color: colors.surface, blurRadius: 5)],
+      icon: CircleAvatar(
+        radius: 17,
+        backgroundColor: colors.surface.withValues(alpha: .95),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 190),
+          transitionBuilder: (child, animation) =>
+              ScaleTransition(scale: animation, child: child),
+          child: Icon(
+            selected ? Icons.favorite : Icons.favorite_border,
+            key: ValueKey(selected),
+            size: 20,
+            color: selected ? colors.primary : colors.onSurface,
+          ),
+        ),
       ),
     );
   }

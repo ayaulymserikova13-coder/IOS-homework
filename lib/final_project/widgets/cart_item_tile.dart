@@ -40,23 +40,35 @@ class CartItemTile extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 6),
-              Text(money(item.product.price)),
+              Text(
+                money(item.product.price),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 8),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
-                  IconButton(
-                    tooltip: 'Decrease',
-                    icon: const Icon(Icons.remove, size: 18),
-                    onPressed: item.quantity == 1
-                        ? null
-                        : () => cart.decreaseQuantity(item),
-                  ),
-                  Text('${item.quantity}'),
-                  IconButton(
-                    tooltip: 'Increase',
-                    icon: const Icon(Icons.add, size: 18),
-                    onPressed: () => cart.increaseQuantity(item),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Decrease',
+                        icon: const Icon(Icons.remove, size: 18),
+                        onPressed: item.quantity == 1
+                            ? null
+                            : () => cart.decreaseQuantity(item),
+                      ),
+                      Text('${item.quantity}'),
+                      IconButton(
+                        tooltip: 'Increase',
+                        icon: const Icon(Icons.add, size: 18),
+                        onPressed: () => cart.increaseQuantity(item),
+                      ),
+                    ],
                   ),
                   IconButton(
                     tooltip: 'Remove',
