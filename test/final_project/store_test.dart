@@ -9,6 +9,7 @@ import 'package:ios_homework/final_project/models/account.dart';
 import 'package:ios_homework/final_project/providers/account_provider.dart';
 import 'package:ios_homework/final_project/services/auth_service.dart';
 import 'package:ios_homework/final_project/screens/profile_screen.dart';
+import 'package:ios_homework/final_project/screens/main_screen.dart';
 import 'package:ios_homework/final_project/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:ios_homework/final_project/models/product.dart';
@@ -144,10 +145,20 @@ void main() {
           ChangeNotifierProvider(create: (_) => CartProvider(storage)),
           ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),
         ],
-        child: MaterialApp(theme: chicTheme(true), home: ProfileScreen((_) {})),
+        child: MaterialApp(theme: chicTheme(true), home: const ProfileScreen()),
       ),
     );
     expect(find.text('Shopping as a guest'), findsOneWidget);
+    expect(find.text('Welcome to CHIC'), findsOneWidget);
+    for (final label in [
+      'My orders',
+      'Personal information',
+      'My favorites',
+      'Shopping cart',
+      'Sign out',
+    ]) {
+      expect(find.text(label), findsNothing);
+    }
     expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
@@ -165,18 +176,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Test Customer 1'), findsOneWidget);
     expect(find.text('test1@example.org'), findsOneWidget);
+    expect(find.text('My orders'), findsOneWidget);
+    expect(find.text('Personal information'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
     account.rename('Private name');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Sign out'));
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Shopping as a guest'), findsOneWidget);
+    expect(find.text('test1@example.org'), findsNothing);
+    expect(find.text('My orders'), findsNothing);
     await account.login('2', 'sample');
     await tester.pumpAndSettle();
     expect(find.text('Private name'), findsNothing);
     expect(account.owner, '2');
   });
-  testWidgets('profile shortcuts, empty lists and banner search', (
+  testWidgets('guest navigation, empty lists and banner search', (
     tester,
   ) async {
     await tester.pumpWidget(ChicApp(storage, SampleApi()));
@@ -195,12 +211,12 @@ void main() {
     expect(find.byType(ProductCard), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('My favorites'));
+    await tester.tap(find.text('Favorites'));
     await tester.pumpAndSettle();
     expect(find.text('Your wishlist is empty'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Shopping cart'));
+    await tester.tap(find.text('Cart'));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
   });
@@ -319,43 +335,129 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('checkout requires confirmation before clearing the cart', (
-    tester,
+  Future<void> openBag(
+    WidgetTester tester,
+    AccountProvider account,
+    CartProvider cart,
   ) async {
-    await tester.runAsync(() async {
-      CartProvider(storage).addItem(p, 'S');
-      await storage.pending;
-    });
-    await tester.pumpWidget(ChicApp(storage, SampleApi()));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: account),
+          ChangeNotifierProvider.value(value: cart),
+          ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
+          ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),
+        ],
+        child: MaterialApp(
+          theme: chicTheme(false),
+          home: MainScreen(SampleApi()),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cart'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Checkout'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Review order'));
+  }
+
+  testWidgets('cancel checkout sign-in without changing bag or sizes', (
+    tester,
+  ) async {
+    final account = AccountProvider(storage, SampleAuth());
+    await account.restore();
+    final cart = CartProvider(storage)
+      ..addItem(p, 'M')
+      ..addItem(p, 'M')
+      ..addItem(p, 'S');
+    await openBag(tester, account, cart);
+    expect(find.text('Welcome back'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Enter your name'), findsOneWidget);
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Alex');
-    await tester.enterText(fields.at(1), '123456789');
-    await tester.enterText(fields.at(2), 'Demo street');
-    await tester.tap(find.text('Review order'));
-    await tester.pumpAndSettle();
-    expect(CartProvider(storage).totalQuantity, 1);
-    await tester.tap(find.text('Confirm'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your cart is empty'), findsOneWidget);
-    expect(storage.orders('guest').single.total, 12.25);
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('My orders'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Order #'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Size S'), findsOneWidget);
-    expect(find.textContaining('123456789'), findsNothing);
-    expect(find.textContaining('Demo street'), findsNothing);
+    expect(find.text('Shopping bag'), findsOneWidget);
+    expect(cart.items.map((item) => item.size), ['M', 'S']);
+    expect(cart.items.map((item) => item.quantity), [2, 1]);
+    expect(find.text(r'$36.75'), findsWidgets);
+    expect(storage.orders('guest'), isEmpty);
   });
+  testWidgets(
+    'signed in checkout skips login, preserves previous orders and returns home',
+    (tester) async {
+      final account = AccountProvider(storage, SampleAuth());
+      await account.restore();
+      await account.login('2', 'sample');
+      final cart = CartProvider(storage)..addItem(p, 'S');
+      final old = StoreOrder.snapshot(cart.items);
+      await storage.saveOrder('guest', old);
+      await storage.saveOrder('2', old);
+      await openBag(tester, account, cart);
+      expect(find.text('Delivery details'), findsOneWidget);
+      expect(find.text('Test Customer 2'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).at(1), '123456789');
+      await tester.enterText(find.byType(TextFormField).at(2), 'Example road');
+      await tester.tap(find.text('Review order'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Order #CH-1002'), findsOneWidget);
+      expect(storage.orders('2').last.number, old.number);
+      expect(storage.orders('2').first.number, isNot(old.number));
+      expect(storage.orders('guest').single.number, old.number);
+      expect(storage.orders('1'), isEmpty);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Continue shopping'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('The Edit'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'checkout resumes after sign-in and requires confirmation before clearing the cart',
+    (tester) async {
+      final account = AccountProvider(storage, SampleAuth());
+      await account.restore();
+      final cart = CartProvider(storage)..addItem(p, 'S');
+      await openBag(tester, account, cart);
+      expect(find.text('Welcome back'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, '1');
+      await tester.enterText(find.byType(TextFormField).last, 'sample');
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test Customer 1'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, '');
+      await tester.tap(find.text('Review order'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your name'), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Alex');
+      await tester.enterText(fields.at(1), '123456789');
+      await tester.enterText(fields.at(2), 'Demo street');
+      await tester.tap(find.text('Review order'));
+      await tester.pumpAndSettle();
+      expect(cart.totalQuantity, 1);
+      expect(storage.orders('1'), isEmpty);
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(cart.items, isEmpty);
+      expect(find.text('Order confirmed'), findsOneWidget);
+      expect(storage.orders('1').single.total, 12.25);
+      expect(storage.orders('guest'), isEmpty);
+      expect(storage.orders('2'), isEmpty);
+      await tester.tap(find.text('My orders'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Order #CH-1001'));
+      await tester.pumpAndSettle();
+      expect(find.text('Demo order confirmed'), findsOneWidget);
+      expect(find.text('Total'), findsOneWidget);
+      expect(find.text(r'$12.25'), findsNWidgets(2));
+      expect(find.textContaining('Size S'), findsOneWidget);
+      expect(find.textContaining('123456789'), findsNothing);
+      expect(find.textContaining('Demo street'), findsNothing);
+    },
+  );
   testWidgets('open a product from a cold start and reject an invalid link', (
     tester,
   ) async {

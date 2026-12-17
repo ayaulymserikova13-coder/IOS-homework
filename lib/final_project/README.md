@@ -1,6 +1,6 @@
 # CHIC
 
-A women's fashion store built with Flutter, Dart and Material 3 for Mobile Development at Narxoz. Guests can shop without an account. Checkout is a local demonstration with no payments, delivery or transmission of form data.
+A women's fashion store built with Flutter, Dart and Material 3 for Mobile Development at Narxoz. Guests can browse, save favorites and fill their bag. Checkout requires a demo account. No payments, deliveries or transmission of checkout details take place.
 
 ## Run
 
@@ -18,9 +18,9 @@ CHIC shares the native runners, launcher branding and application ID with the co
 - **Home** loads six fashion categories from [DummyJSON](https://dummyjson.com/products?limit=0). Search waits 400 ms after typing and combines with the category filter. Pull down to refresh or tap Retry after a failed request.
 - **Product** shows the gallery, rating, expandable details and USD price. Tap a photo for full-screen zoom. The size guide uses demo measurements, independent of stock.
 - **Favorites** keeps saved pieces in sync with the catalog.
-- **Shopping bag** groups items by product ID and size. **Checkout** validates sample contact details and clears the bag after saving the confirmed order.
-- **Profile** links to Favorites, Cart, My orders, Personal information, Dark mode and About CHIC. Sign-in opens on a separate page.
-- **My orders** stores local order snapshots separately for the guest and each DummyJSON account ID. Phone numbers, addresses and checkout names are never included. Display names are also separate. The bag and favorites remain shared on the device.
+- **Shopping bag** groups items by product ID and size. **Checkout** resumes after sign-in with a prefilled name. Canceling sign-in leaves the bag intact. After saving the confirmed order, CHIC clears the bag and offers Continue shopping or My orders.
+- **Profile** offers sign-in, Dark mode and About CHIC. Personal information, My orders and sign-out appear only for signed-in customers.
+- **My orders** stores local snapshots per DummyJSON account ID. Each history starts at CH-1001 and keeps the original internal IDs. Earlier guest orders stay separate and hidden. Phone numbers, addresses and checkout names are never included. Display names are separate. The bag and favorites remain shared on the device.
 
 The After Hours campaign uses a bundled photograph. Headings use locally bundled [Bodoni Moda](../../assets/final_project/OFL.txt). The existing `image` package trims transparent margins from product thumbnails.
 

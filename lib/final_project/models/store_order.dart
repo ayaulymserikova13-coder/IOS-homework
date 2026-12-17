@@ -1,6 +1,9 @@
 import 'cart_item.dart';
 
 class StoreOrder {
+  // New orders are prepended. Counting from the oldest keeps existing labels stable.
+  static String displayNumber(int position) => 'CH-${1000 + position}';
+
   final String number;
   final DateTime date;
   final List<CartItem> items;

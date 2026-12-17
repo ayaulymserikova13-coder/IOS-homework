@@ -9,7 +9,8 @@ import '../providers/cart_provider.dart';
 import '../models/product.dart';
 
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key});
+  final int userId;
+  const CheckoutScreen({required this.userId, super.key});
   @override
   State<CheckoutScreen> createState() => _CheckoutState();
 }
@@ -18,7 +19,7 @@ class _CheckoutState extends State<CheckoutScreen> {
   final form = GlobalKey<FormState>();
   bool saving = false;
   Future<void> submit() async {
-    if (form.currentState?.validate() != true) return;
+    if (saving || form.currentState?.validate() != true) return;
     final cart = context.read<CartProvider>();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -41,11 +42,13 @@ class _CheckoutState extends State<CheckoutScreen> {
     );
     if (!mounted || confirmed != true) return;
     final account = context.read<AccountProvider>();
+    if (account.user?.id != widget.userId) {
+      Navigator.pop(context);
+      return;
+    }
     setState(() => saving = true);
-    final saved = await account.storage.saveOrder(
-      account.owner,
-      StoreOrder.snapshot(cart.items),
-    );
+    final order = StoreOrder.snapshot(cart.items);
+    final saved = await account.storage.saveOrder(account.owner, order);
     if (saved) cart.clearCart();
     if (!mounted) return;
     if (!saved) {
@@ -57,7 +60,7 @@ class _CheckoutState extends State<CheckoutScreen> {
       );
       return;
     }
-    Navigator.pop(context, true);
+    Navigator.pop(context, order);
   }
 
   @override
@@ -80,6 +83,9 @@ class _CheckoutState extends State<CheckoutScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 18),
                   child: TextFormField(
+                    initialValue: label == 'Name'
+                        ? context.read<AccountProvider>().displayName
+                        : null,
                     decoration: InputDecoration(labelText: label),
                     keyboardType: label == 'Phone'
                         ? TextInputType.phone

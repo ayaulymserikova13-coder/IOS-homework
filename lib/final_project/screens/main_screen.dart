@@ -35,7 +35,7 @@ class _MainState extends State<MainScreen> {
             HomeScreen(widget.api),
             FavoritesScreen(explore),
             CartScreen(explore),
-            ProfileScreen((tab) => setState(() => index = tab)),
+            const ProfileScreen(),
           ],
         ),
       ),

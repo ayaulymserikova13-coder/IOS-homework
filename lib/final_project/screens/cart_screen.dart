@@ -8,19 +8,83 @@ import '../theme/app_theme.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/cart_item_tile.dart';
 import 'checkout_screen.dart';
+import 'orders_screen.dart';
+import 'sign_in_screen.dart';
+import '../models/store_order.dart';
 
 class CartScreen extends StatelessWidget {
   final VoidCallback explore;
   const CartScreen(this.explore, {super.key});
   Future<void> checkout(BuildContext context) async {
-    final done = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-    );
-    if (context.mounted && done == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Demo order created successfully.')),
+    final account = context.read<AccountProvider>();
+    if (account.user == null) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SignInScreen()),
       );
+    }
+    final user = account.user;
+    if (!context.mounted || user == null) return;
+    final order = await Navigator.push<StoreOrder>(
+      context,
+      MaterialPageRoute(builder: (_) => CheckoutScreen(userId: user.id)),
+    );
+    if (!context.mounted || order == null || account.user?.id != user.id) {
+      return;
+    }
+    final number = StoreOrder.displayNumber(
+      account.storage.orders(account.owner).length,
+    );
+    final showOrders = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.check_circle_outline,
+          size: 48,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        title: const Text('Order confirmed', textAlign: TextAlign.center),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Order #$number',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              money(order.total),
+              textAlign: TextAlign.center,
+              style: headline,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Demo order only. No payment or delivery.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Continue shopping'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('My orders'),
+            ),
+          ],
+        ),
+        scrollable: true,
+      ),
+    );
+    if (!context.mounted) return;
+    if (showOrders == true) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const OrdersScreen()),
+      );
+    } else if (showOrders == false) {
+      explore();
     }
   }
 

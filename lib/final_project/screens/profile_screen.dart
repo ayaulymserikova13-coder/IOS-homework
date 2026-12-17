@@ -3,22 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../providers/account_provider.dart';
 import '../providers/theme_provider.dart';
-import '../providers/cart_provider.dart';
-import '../providers/favorites_provider.dart';
 import '../theme/app_theme.dart';
 import 'sign_in_screen.dart';
 import 'orders_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  final ValueChanged<int> selectTab;
-  const ProfileScreen(this.selectTab, {super.key});
+  const ProfileScreen({super.key});
   Future<void> editName(BuildContext context) async {
     final account = context.read<AccountProvider>();
-    final theme = context.read<ThemeProvider>();
-    final guest = account.user == null;
-    final initial = guest
-        ? (theme.name == 'Guest' ? '' : theme.name)
-        : account.displayName;
+    final user = account.user;
+    if (user == null) return;
+    final initial = account.displayName;
     final form = GlobalKey<FormState>();
     String name = initial;
     final result = await showModalBottomSheet<String>(
@@ -65,11 +60,7 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
     if (result == null || !context.mounted) return;
-    if (guest) {
-      theme.rename(result);
-    } else {
-      account.rename(result);
-    }
+    if (account.user?.id == user.id) account.rename(result);
   }
 
   Future<void> signOut(BuildContext context) async {
@@ -92,146 +83,160 @@ class ProfileScreen extends StatelessWidget {
     final account = context.watch<AccountProvider>();
     final user = account.user;
     final colors = Theme.of(context).colorScheme;
-    final saved = context.watch<FavoritesProvider>().favorites.length;
-    final count = context.watch<CartProvider>().totalQuantity;
-    Widget entry(IconData icon, String label, VoidCallback tap, {int? value}) =>
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          minVerticalPadding: 12,
-          leading: Icon(icon, color: colors.onSurface),
-          title: Text(label),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (value != null) Badge.count(count: value),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-          onTap: tap,
-        );
+    Widget entry(IconData icon, String label, VoidCallback tap) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      minVerticalPadding: 12,
+      leading: Icon(icon, color: colors.onSurface),
+      title: Text(label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: tap,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-        children: [
-          if (account.restoring)
-            const LinearProgressIndicator()
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  radius: MediaQuery.sizeOf(context).width < 360 ? 35 : 44,
-                  backgroundColor: colors.secondaryContainer,
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 46,
-                    color: colors.onSurface,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            children: [
+              if (account.restoring)
+                const LinearProgressIndicator()
+              else if (user == null) ...[
+                const SizedBox(height: 18),
+                Center(
+                  child: CircleAvatar(
+                    radius: 42,
+                    backgroundColor: colors.secondaryContainer,
+                    child: Icon(
+                      Icons.person_outline,
+                      size: 44,
+                      color: colors.primary,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        user != null
-                            ? account.displayName
-                            : theme.name == 'Guest'
-                            ? 'Welcome to CHIC'
-                            : 'Welcome, ${theme.name}',
-                        style: headline.copyWith(fontSize: 24),
-                      ),
-                      const SizedBox(height: 6),
-                      if (user == null)
-                        const Text('Shopping as a guest')
-                      else if (user.email.isNotEmpty)
-                        Text(user.email),
-                      if (user == null) ...[
-                        const SizedBox(height: 18),
-                        FilledButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const SignInScreen(),
-                            ),
-                          ),
-                          child: const Text('Sign in'),
+                const SizedBox(height: 20),
+                const Text(
+                  'Welcome to CHIC',
+                  textAlign: TextAlign.center,
+                  style: headline,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Shopping as a guest',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SignInScreen()),
+                  ),
+                  child: const Text('Sign in'),
+                ),
+                const SizedBox(height: 40),
+              ] else ...[
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: colors.secondaryContainer,
+                      child: Text(
+                        user.name
+                            .trim()
+                            .split(RegExp(r'\s+'))
+                            .where((word) => word.isNotEmpty)
+                            .take(2)
+                            .map((word) => word.characters.first)
+                            .join()
+                            .toUpperCase(),
+                        style: headline.copyWith(
+                          fontSize: 22,
+                          color: colors.primary,
                         ),
-                      ],
-                    ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user.name,
+                            style: headline.copyWith(fontSize: 24),
+                          ),
+                          if (account.displayName != user.name)
+                            Text(account.displayName),
+                          if (user.email.isNotEmpty)
+                            Text(
+                              user.email,
+                              style: TextStyle(color: colors.onSurfaceVariant),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                const Divider(),
+                entry(
+                  Icons.person_outline,
+                  'Personal information',
+                  () => editName(context),
+                ),
+                const Divider(),
+                entry(
+                  Icons.receipt_long_outlined,
+                  'My orders',
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OrdersScreen()),
                   ),
                 ),
               ],
-            ),
-          const SizedBox(height: 32),
-          const Divider(),
-          entry(
-            Icons.favorite_border,
-            'My favorites',
-            () => selectTab(1),
-            value: saved,
-          ),
-          const Divider(),
-          entry(
-            Icons.shopping_bag_outlined,
-            'Shopping cart',
-            () => selectTab(2),
-            value: count,
-          ),
-          const Divider(),
-          if (!account.restoring) ...[
-            entry(
-              Icons.receipt_long_outlined,
-              'My orders',
-              () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const OrdersScreen()),
-              ),
-            ),
-            const Divider(),
-            entry(
-              Icons.person_outline,
-              'Personal information',
-              () => editName(context),
-            ),
-            const Divider(),
-          ],
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: Icon(Icons.dark_mode_outlined, color: colors.onSurface),
-            title: const Text('Dark mode'),
-            value: theme.isDarkMode,
-            onChanged: theme.setDarkMode,
-          ),
-          const Divider(),
-          entry(
-            Icons.info_outline,
-            'About CHIC',
-            () => showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('About CHIC', style: headline),
-                content: const Text(
-                  'CHIC is a women’s fashion demo store. Products and test accounts come from DummyJSON. Prices are in USD. Orders stay on this device. No payments or deliveries are made.',
+              const Divider(),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(
+                  Icons.dark_mode_outlined,
+                  color: colors.onSurface,
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
-                  ),
-                ],
+                title: const Text('Dark mode'),
+                value: theme.isDarkMode,
+                onChanged: theme.setDarkMode,
               ),
-            ),
+              const Divider(),
+              entry(
+                Icons.info_outline,
+                'About CHIC',
+                () => showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('About CHIC', style: headline),
+                    content: const Text(
+                      'CHIC is a women’s fashion demo store. Products and test accounts come from DummyJSON. Prices are in USD. Orders stay on this device. No payments or deliveries are made.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(),
+              if (user != null)
+                TextButton(
+                  onPressed: () => signOut(context),
+                  child: const Text('Sign out'),
+                ),
+            ],
           ),
-          const Divider(),
-          if (user != null)
-            TextButton(
-              onPressed: () => signOut(context),
-              child: const Text('Sign out'),
-            ),
-        ],
+        ),
       ),
     );
   }
