@@ -68,7 +68,7 @@ class OrdersScreen extends StatelessWidget {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Demo order confirmed',
+                                'Order confirmed',
                                 style: TextStyle(color: colors.primary),
                               ),
                             ),

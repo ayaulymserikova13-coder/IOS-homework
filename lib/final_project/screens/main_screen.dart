@@ -13,10 +13,10 @@ class MainScreen extends StatefulWidget {
   final ApiService api;
   const MainScreen(this.api, {super.key});
   @override
-  State<MainScreen> createState() => _MainState();
+  State<MainScreen> createState() => MainScreenState();
 }
 
-class _MainState extends State<MainScreen> {
+class MainScreenState extends State<MainScreen> {
   int index = 0;
   void explore() => setState(() => index = 0);
   Widget badge(IconData icon, int count) =>

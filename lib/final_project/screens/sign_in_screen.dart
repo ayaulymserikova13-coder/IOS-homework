@@ -65,8 +65,11 @@ class _SignInState extends State<SignInScreen> {
                   children: [
                     const Text('Welcome back', style: headline),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Demo sign-in. Use a DummyJSON test account only.',
+                    const Text('Sign in to your account'),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Test accounts only.',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 28),
                     TextFormField(

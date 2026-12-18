@@ -22,9 +22,56 @@ class CartScreen extends StatelessWidget {
         context,
         MaterialPageRoute(builder: (_) => const SignInScreen()),
       );
+      if (!context.mounted || account.user == null) return;
+      final cart = context.read<CartProvider>();
+      bool busy = false;
+      final transferred = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => StatefulBuilder(
+          builder: (context, refresh) => PopScope(
+            canPop: !busy,
+            child: AlertDialog(
+              title: const Text('Add guest items to your shopping bag?'),
+              actions: [
+                TextButton(
+                  onPressed: busy ? null : () => Navigator.pop(context),
+                  child: const Text('Keep separate'),
+                ),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          if (busy) return;
+                          refresh(() => busy = true);
+                          final saved = await cart.addGuestItems();
+                          if (context.mounted) Navigator.pop(context, saved);
+                        },
+                  child: Text(busy ? 'Adding…' : 'Add items'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (!context.mounted || transferred == null) return;
+      if (!transferred) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not complete the transfer. Please check your bag.',
+            ),
+          ),
+        );
+        return;
+      }
     }
     final user = account.user;
-    if (!context.mounted || user == null) return;
+    if (!context.mounted ||
+        user == null ||
+        context.read<CartProvider>().items.isEmpty) {
+      return;
+    }
     final order = await Navigator.push<StoreOrder>(
       context,
       MaterialPageRoute(builder: (_) => CheckoutScreen(userId: user.id)),
@@ -60,7 +107,7 @@ class CartScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Demo order only. No payment or delivery.',
+              'Your order has been saved.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

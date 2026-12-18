@@ -19,10 +19,19 @@ Future<void> main() async {
   runApp(ChicApp(storage, ApiService()));
 }
 
-class ChicApp extends StatelessWidget {
+class ChicApp extends StatefulWidget {
   final StorageService storage;
   final ApiService api;
   const ChicApp(this.storage, this.api, {super.key});
+  @override
+  State<ChicApp> createState() => _ChicAppState();
+}
+
+class _ChicAppState extends State<ChicApp> {
+  final navigator = GlobalKey<NavigatorState>();
+  final tabs = GlobalKey<MainScreenState>();
+  StorageService get storage => widget.storage;
+  ApiService get api => widget.api;
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
@@ -31,23 +40,39 @@ class ChicApp extends StatelessWidget {
         create: (_) => AccountProvider(storage, AuthService())..restore(),
       ),
       ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
-      ChangeNotifierProvider(create: (_) => CartProvider(storage)),
-      ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),
     ],
     child: Builder(
       builder: (context) => MaterialApp(
         title: 'CHIC',
+        navigatorKey: navigator,
+        builder: (context, child) {
+          final account = context.watch<AccountProvider>();
+          if (account.restoring) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return MultiProvider(
+            providers: [
+              ChangeNotifierProvider<CartProvider>.value(value: account.cart),
+              ChangeNotifierProvider<FavoritesProvider>.value(
+                value: account.favorites,
+              ),
+            ],
+            child: child,
+          );
+        },
         debugShowCheckedModeBanner: false,
         theme: chicTheme(false),
         darkTheme: chicTheme(true),
         themeMode: context.watch<ThemeProvider>().isDarkMode
             ? ThemeMode.dark
             : ThemeMode.light,
-        routes: {'/': (_) => MainScreen(api)},
+        routes: {'/': (_) => MainScreen(api, key: tabs)},
         onGenerateInitialRoutes: (name) => [
           MaterialPageRoute(
             settings: const RouteSettings(name: '/'),
-            builder: (_) => MainScreen(api),
+            builder: (_) => MainScreen(api, key: tabs),
           ),
           if (name != '/')
             MaterialPageRoute(
@@ -55,10 +80,15 @@ class ChicApp extends StatelessWidget {
               builder: (_) => LinkScreen(name, api),
             ),
         ],
-        onGenerateRoute: (settings) => MaterialPageRoute(
-          settings: settings,
-          builder: (_) => LinkScreen(settings.name ?? '', api),
-        ),
+        onGenerateRoute: (settings) {
+          // Keep a single product route above the catalog, including repeated links.
+          navigator.currentState?.popUntil((route) => route.isFirst);
+          tabs.currentState?.explore();
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => LinkScreen(settings.name ?? '', api),
+          );
+        },
       ),
     ),
   );

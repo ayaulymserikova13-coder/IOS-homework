@@ -217,7 +217,7 @@ class ProfileScreen extends StatelessWidget {
                   builder: (context) => AlertDialog(
                     title: const Text('About CHIC', style: headline),
                     content: const Text(
-                      'CHIC is a women’s fashion demo store. Products and test accounts come from DummyJSON. Prices are in USD. Orders stay on this device. No payments or deliveries are made.',
+                      "CHIC is a contemporary women's fashion store. Discover clothing, shoes and accessories in one place.\n\nPowered by DummyJSON. Orders are stored locally. No payments or deliveries are processed.",
                     ),
                     actions: [
                       TextButton(

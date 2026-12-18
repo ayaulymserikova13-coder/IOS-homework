@@ -5,6 +5,21 @@ import '../models/product.dart';
 import '../widgets/product_photo.dart';
 import 'product_detail_screen.dart';
 
+int? productIdFromLink(String link) {
+  // Flutter forwards only the path on a warm start.
+  final uri = Uri.tryParse(link);
+  if (uri == null) return null;
+  if (uri.hasScheme) {
+    if (uri.scheme != 'chic' || uri.authority != 'store') return null;
+  } else if (uri.hasAuthority || !link.startsWith('/')) {
+    return null;
+  }
+  final match = RegExp(r'^/product/([0-9]+)$').firstMatch(uri.path);
+  if (match == null) return null;
+  final id = int.tryParse(match.group(1) ?? '');
+  return id != null && id > 0 ? id : null;
+}
+
 class LinkScreen extends StatefulWidget {
   final String link;
   final ApiService api;
@@ -16,16 +31,8 @@ class LinkScreen extends StatefulWidget {
 class _LinkState extends State<LinkScreen> {
   late Future<Product?> product = find();
   Future<Product?> find() async {
-    final uri = Uri.tryParse(widget.link);
-    // Flutter forwards only the path when the app is already running.
-    if (uri == null ||
-        (uri.hasScheme && (uri.scheme != 'chic' || uri.host != 'store')) ||
-        uri.pathSegments.length != 2 ||
-        uri.pathSegments.first != 'product') {
-      return null;
-    }
-    final id = int.tryParse(uri.pathSegments.last);
-    if (id == null || id < 1) return null;
+    final id = productIdFromLink(widget.link);
+    if (id == null) return null;
     final products = await widget.api.fetchProducts();
     for (final p in products) {
       if (p.id == id) return p;

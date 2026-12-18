@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:ios_homework/final_project/screens/link_screen.dart';
+import 'package:ios_homework/final_project/screens/product_detail_screen.dart';
+import 'package:ios_homework/final_project/models/cart_item.dart';
 import 'package:image/image.dart' as img;
 import 'package:ios_homework/final_project/services/thumbnail_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -54,8 +59,10 @@ class SortApi extends ApiService {
 }
 
 class SampleAuth extends AuthService {
+  final Account? restored;
+  SampleAuth([this.restored]);
   @override
-  Future<Account?> restore() async => null;
+  Future<Account?> restore() async => restored;
   @override
   Future<Account> login(String username, String password) async => Account(
     int.parse(username),
@@ -75,6 +82,110 @@ void main() {
     storage = await StorageService.open();
   });
   test('integer price', () => expect(dress(12).price, 12.0));
+  test(
+    'restart after saving merged cart finishes guest cleanup exactly once',
+    () async {
+      final guest = jsonEncode([CartItem(p, 'M')]);
+      final merged = jsonEncode([CartItem(p, 'M', 3)]);
+      SharedPreferences.setMockInitialValues({
+        'chic.cart.guest': guest,
+        'chic.cart.1': merged,
+        'chic.transfer': jsonEncode({
+          'key': 'cart.1',
+          'guest': guest,
+          'merged': merged,
+        }),
+      });
+      final recovered = await StorageService.open();
+      expect(CartProvider(recovered).items, isEmpty);
+      expect(CartProvider(recovered, owner: '1').totalQuantity, 3);
+      expect(recovered.read('transfer'), isEmpty);
+      CartProvider(recovered).addItem(p, 'M');
+      await recovered.pending;
+      expect(CartProvider(await StorageService.open()).totalQuantity, 1);
+    },
+  );
+  test(
+    'legacy shopping data migrates only once to missing guest keys',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'chic.cart': jsonEncode([CartItem(p, 'S', 2)]),
+        'chic.favorites': jsonEncode([p]),
+        'chic.favorites.guest': '[]',
+      });
+      final migrated = await StorageService.open();
+      expect(CartProvider(migrated).totalQuantity, 2);
+      expect(FavoritesProvider(migrated).favorites, isEmpty);
+      expect(CartProvider(migrated, owner: '1').items, isEmpty);
+      CartProvider(migrated).clearCart();
+      await migrated.pending;
+      expect(CartProvider(await StorageService.open()).items, isEmpty);
+      expect(migrated.read('cart'), isNotEmpty);
+    },
+  );
+  test('guest and two accounts keep separate bags, favorites and names after restart', () async {
+    final account = AccountProvider(storage, SampleAuth());
+    await account.restore();
+    final other = (await SortApi().fetchProducts()).first;
+    account.cart.addItem(p, 'M');
+    account.favorites.toggleFavorite(p);
+    await account.login('1', 'sample');
+    expect(account.cart.items, isEmpty);
+    expect(account.favorites.favorites, isEmpty);
+    account.rename('Emily');
+    account.cart
+      ..addItem(other, 'S')
+      ..addItem(other, 'S');
+    account.favorites.toggleFavorite(other);
+    await account.logout();
+    expect(account.cart.items.single.size, 'M');
+    expect(account.favorites.favorites.single.id, p.id);
+    await account.login('2', 'sample');
+    expect(account.cart.items, isEmpty);
+    expect(account.favorites.favorites, isEmpty);
+    account.rename('Sam');
+    account.cart.addItem(p, 'L');
+    await account.logout();
+    await account.login('1', 'sample');
+    expect(account.displayName, 'Emily');
+    expect(account.cart.totalQuantity, 2);
+    expect(account.favorites.favorites.single.id, other.id);
+    await storage.prefs?.reload();
+    final restarted = AccountProvider(
+      await StorageService.open(),
+      SampleAuth(account.user),
+    );
+    await restarted.restore();
+    expect(restarted.cart.totalQuantity, 2);
+    expect(restarted.favorites.favorites.single.id, other.id);
+    await restarted.login('2', 'sample');
+    expect(restarted.displayName, 'Sam');
+    expect(restarted.cart.items.single.size, 'L');
+  });
+  test(
+    'merge adds quantities by product and size without re-importing',
+    () async {
+      final account = AccountProvider(storage, SampleAuth());
+      await account.restore();
+      account.cart
+        ..addItem(p, 'M')
+        ..addItem(p, 'M')
+        ..addItem(p, 'S');
+      account.favorites.toggleFavorite(p);
+      await account.login('1', 'sample');
+      account.cart.addItem(p, 'M');
+      expect(await account.cart.addGuestItems(), isTrue);
+      expect(account.cart.items.map((line) => line.quantity), [3, 1]);
+      expect(account.cart.totalPrice, 49);
+      expect(account.favorites.favorites, isEmpty);
+      await account.logout();
+      expect(account.cart.items, isEmpty);
+      expect(account.favorites.isFavorite(p.id), isTrue);
+      await account.login('1', 'sample');
+      expect(await account.cart.addGuestItems(), isFalse);
+      expect(account.cart.totalQuantity, 4);
+    },
+  );
   test('USD prices have a dollar sign and two decimal places', () {
     expect(money(79.99), r'$79.99');
     expect(money(49.99), r'$49.99');
@@ -295,7 +406,7 @@ void main() {
     expect(ThemeProvider(restored).isDarkMode, true);
   });
   test('broken JSON is ignored', () async {
-    await storage.prefs?.setString('chic.cart', '{');
+    await storage.prefs?.setString('chic.cart.guest', '{');
     expect(CartProvider(storage).items, isEmpty);
   });
   for (final width in [320, 360, 390, 430, 768]) {
@@ -346,7 +457,7 @@ void main() {
           ChangeNotifierProvider.value(value: account),
           ChangeNotifierProvider.value(value: cart),
           ChangeNotifierProvider(create: (_) => ThemeProvider(storage)),
-          ChangeNotifierProvider(create: (_) => FavoritesProvider(storage)),
+          ChangeNotifierProvider.value(value: account.favorites),
         ],
         child: MaterialApp(
           theme: chicTheme(false),
@@ -361,12 +472,48 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Keep separate switches badges and leaves guest lists intact', (
+    tester,
+  ) async {
+    final account = AccountProvider(storage, SampleAuth());
+    await account.restore();
+    account.cart
+      ..addItem(p, 'M')
+      ..addItem(p, 'M');
+    account.favorites.toggleFavorite(p);
+    await openBag(tester, account, account.cart);
+    await tester.enterText(find.byType(TextFormField).first, '1');
+    await tester.enterText(find.byType(TextFormField).last, 'sample');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep separate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsOneWidget);
+    expect(find.text('Enter your delivery details'), findsNothing);
+    expect(
+      tester
+          .widgetList<Badge>(find.byType(Badge))
+          .where((b) => b.isLabelVisible),
+      isEmpty,
+    );
+    await account.logout();
+    await tester.pumpAndSettle();
+    expect(account.cart.totalQuantity, 2);
+    expect(account.favorites.isFavorite(p.id), isTrue);
+    expect(
+      tester
+          .widgetList<Badge>(find.byType(Badge))
+          .where((b) => b.isLabelVisible)
+          .length,
+      2,
+    );
+  });
   testWidgets('cancel checkout sign-in without changing bag or sizes', (
     tester,
   ) async {
     final account = AccountProvider(storage, SampleAuth());
     await account.restore();
-    final cart = CartProvider(storage)
+    final cart = account.cart
       ..addItem(p, 'M')
       ..addItem(p, 'M')
       ..addItem(p, 'S');
@@ -386,12 +533,12 @@ void main() {
       final account = AccountProvider(storage, SampleAuth());
       await account.restore();
       await account.login('2', 'sample');
-      final cart = CartProvider(storage)..addItem(p, 'S');
+      final cart = account.cart..addItem(p, 'S');
       final old = StoreOrder.snapshot(cart.items);
       await storage.saveOrder('guest', old);
       await storage.saveOrder('2', old);
       await openBag(tester, account, cart);
-      expect(find.text('Delivery details'), findsOneWidget);
+      expect(find.text('Enter your delivery details'), findsOneWidget);
       expect(find.text('Test Customer 2'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).at(1), '123456789');
       await tester.enterText(find.byType(TextFormField).at(2), 'Example road');
@@ -419,13 +566,20 @@ void main() {
     (tester) async {
       final account = AccountProvider(storage, SampleAuth());
       await account.restore();
-      final cart = CartProvider(storage)..addItem(p, 'S');
+      final cart = account.cart..addItem(p, 'S');
       await openBag(tester, account, cart);
       expect(find.text('Welcome back'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, '1');
       await tester.enterText(find.byType(TextFormField).last, 'sample');
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
+      expect(
+        find.text('Add guest items to your shopping bag?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Add items'));
+      await tester.pumpAndSettle();
+      expect(CartProvider(storage).items, isEmpty);
       expect(find.text('Test Customer 1'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, '');
       await tester.tap(find.text('Review order'));
@@ -450,12 +604,57 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Order #CH-1001'));
       await tester.pumpAndSettle();
-      expect(find.text('Demo order confirmed'), findsOneWidget);
+      expect(find.text('Order confirmed'), findsOneWidget);
       expect(find.text('Total'), findsOneWidget);
       expect(find.text(r'$12.25'), findsNWidgets(2));
       expect(find.textContaining('Size S'), findsOneWidget);
       expect(find.textContaining('123456789'), findsNothing);
       expect(find.textContaining('Demo street'), findsNothing);
+    },
+  );
+  test('parse full and warm product links and reject malformed addresses', () {
+    for (final id in [162, 172, 177, 190]) {
+      expect(productIdFromLink('chic://store/product/$id'), id);
+      expect(productIdFromLink('/product/$id'), id);
+    }
+    for (final bad in [
+      '',
+      '/product/0',
+      '/product/-1',
+      '/product/0x20',
+      'chic://other/product/1',
+      'https://store/product/1',
+      '//bad/product/1',
+      '/product/1/2',
+    ]) {
+      expect(productIdFromLink(bad), isNull);
+    }
+  });
+  testWidgets(
+    'Repeated product links return to the catalog in one step',
+    (tester) async {
+      await tester.pumpWidget(ChicApp(storage, SortApi()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      for (final id in [2, 4, 4]) {
+        navigator.pushNamed('/product/$id');
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<ProductDetailScreen>(find.byType(ProductDetailScreen))
+              .product
+              .id,
+          id,
+        );
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('The Edit'), findsOneWidget);
+      navigator.pushNamed('/product/99999');
+      await tester.pumpAndSettle();
+      expect(find.text('Product not found'), findsOneWidget);
     },
   );
   testWidgets('open a product from a cold start and reject an invalid link', (

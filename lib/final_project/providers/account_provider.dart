@@ -3,11 +3,15 @@ import 'package:flutter/foundation.dart';
 import '../models/account.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
+import 'cart_provider.dart';
+import 'favorites_provider.dart';
 
 class AccountProvider extends ChangeNotifier {
   final StorageService storage;
   final AuthService auth;
   AccountProvider(this.storage, this.auth);
+  late final CartProvider cart;
+  late final FavoritesProvider favorites;
   Account? _user;
   Account? get user => _user;
   bool _restoring = true;
@@ -19,6 +23,13 @@ class AccountProvider extends ChangeNotifier {
   void _select(Account? value) {
     _user = value;
     _alias = value == null ? '' : storage.read(nameKey);
+    if (_restoring) {
+      cart = CartProvider(storage, owner: owner);
+      favorites = FavoritesProvider(storage, owner: owner);
+    } else {
+      cart.selectOwner(owner);
+      favorites.selectOwner(owner);
+    }
   }
 
   Future<void> restore() async {
@@ -32,12 +43,15 @@ class AccountProvider extends ChangeNotifier {
   }
 
   Future<void> login(String username, String password) async {
-    _select(await auth.login(username, password));
+    final account = await auth.login(username, password);
+    await storage.pending;
+    _select(account);
     notifyListeners();
   }
 
   Future<void> logout() async {
     await auth.logout();
+    await storage.pending;
     _select(null);
     notifyListeners();
   }
@@ -46,5 +60,14 @@ class AccountProvider extends ChangeNotifier {
     _alias = value.trim();
     storage.save(nameKey, _alias);
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    if (!_restoring) {
+      cart.dispose();
+      favorites.dispose();
+    }
+    super.dispose();
   }
 }

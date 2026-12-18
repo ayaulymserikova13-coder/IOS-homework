@@ -24,7 +24,7 @@ class _CheckoutState extends State<CheckoutScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm demo order?'),
+        title: const Text('Confirm order?'),
         content: Text(
           '${cart.totalQuantity} items · ${money(cart.totalPrice)}\nNo payment or delivery.',
         ),
@@ -74,11 +74,9 @@ class _CheckoutState extends State<CheckoutScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Text('Delivery details', style: headline),
+              const Text('Enter your delivery details', style: headline),
               const SizedBox(height: 10),
-              const Text(
-                'Demo order only. Use sample details. Nothing is sent or charged.',
-              ),
+              const Text('Use sample details only.'),
               for (final label in ['Name', 'Phone', 'Address'])
                 Padding(
                   padding: const EdgeInsets.only(top: 18),

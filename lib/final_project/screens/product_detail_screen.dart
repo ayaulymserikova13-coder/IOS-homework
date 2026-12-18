@@ -17,6 +17,7 @@ class ProductDetailScreen extends StatefulWidget {
 class _DetailState extends State<ProductDetailScreen> {
   int page = 0;
   String? size;
+
   void add() {
     final p = widget.product;
     final valid = size != null || p.sizes.isEmpty;
