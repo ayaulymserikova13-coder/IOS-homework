@@ -12,7 +12,7 @@ class OrdersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final account = context.watch<AccountProvider>();
-    final orders = account.user == null
+    final orders = !account.verified
         ? <StoreOrder>[]
         : account.storage.orders(account.owner);
     final colors = Theme.of(context).colorScheme;

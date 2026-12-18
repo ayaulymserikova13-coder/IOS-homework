@@ -4,6 +4,26 @@ import 'package:provider/provider.dart';
 import '../providers/account_provider.dart';
 import '../theme/app_theme.dart';
 
+Future<bool> checkSession(BuildContext context, {bool refresh = false}) async {
+  final account = context.read<AccountProvider>();
+  final valid = await account.verify(refresh: refresh);
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) {
+    return false;
+  }
+  if (!valid) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          account.user == null
+              ? 'Please sign in again.'
+              : 'Connect to the internet to verify your account.',
+        ),
+      ),
+    );
+  }
+  return valid;
+}
+
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
   @override

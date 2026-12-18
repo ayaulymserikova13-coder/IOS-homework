@@ -222,7 +222,7 @@ class _DetailState extends State<ProductDetailScreen> {
             children: [
               const Text('Size guide', style: headline),
               const SizedBox(height: 12),
-              const Text('Demo sizes and approximate measurements only.'),
+              const Text('Measurements are approximate.'),
               Table(
                 children: [
                   for (int i = -1; i < p.sizes.length; i++)

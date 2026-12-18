@@ -17,6 +17,9 @@ class CartScreen extends StatelessWidget {
   const CartScreen(this.explore, {super.key});
   Future<void> checkout(BuildContext context) async {
     final account = context.read<AccountProvider>();
+    if (account.user != null && !account.verified) {
+      if (!await checkSession(context) || !context.mounted) return;
+    }
     if (account.user == null) {
       await Navigator.push(
         context,

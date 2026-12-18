@@ -1,5 +1,5 @@
 name: ios_homework
-description: "A new Flutter project."
+description: "Flutter coursework and CHIC fashion shopping application."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -51,6 +51,7 @@ dependencies:
   image: ^4.13.1
 
 dev_dependencies:
+  flutter_native_splash: ^2.4.7
   flutter_test:
     sdk: flutter
 

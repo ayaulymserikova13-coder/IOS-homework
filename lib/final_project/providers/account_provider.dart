@@ -14,6 +14,9 @@ class AccountProvider extends ChangeNotifier {
   late final FavoritesProvider favorites;
   Account? _user;
   Account? get user => _user;
+  bool _verified = false;
+  bool get verified => _verified;
+  bool _checking = false;
   bool _restoring = true;
   bool get restoring => _restoring;
   String get owner => _user?.id.toString() ?? 'guest';
@@ -22,6 +25,7 @@ class AccountProvider extends ChangeNotifier {
   String get displayName => _alias.isEmpty ? (_user?.name ?? '') : _alias;
   void _select(Account? value) {
     _user = value;
+    _verified = value != null && !auth.offline;
     _alias = value == null ? '' : storage.read(nameKey);
     if (_restoring) {
       cart = CartProvider(storage, owner: owner);
@@ -49,6 +53,30 @@ class AccountProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> verify({bool refresh = false}) async {
+    final current = _user;
+    if (current == null || _checking) return false;
+    if (verified && !refresh) return true;
+    _checking = true;
+    try {
+      final confirmed = await auth.restore();
+      if (_user != current) return false;
+      if (confirmed == null || confirmed.id != current.id) {
+        await storage.pending;
+        if (_user == current) _select(null);
+      } else {
+        _verified = !auth.offline;
+        _user = confirmed;
+      }
+    } catch (_) {
+      if (_user == current) _verified = false;
+    } finally {
+      _checking = false;
+      notifyListeners();
+    }
+    return verified && _user?.id == current.id;
+  }
+
   Future<void> logout() async {
     await auth.logout();
     await storage.pending;
@@ -57,6 +85,7 @@ class AccountProvider extends ChangeNotifier {
   }
 
   void rename(String value) {
+    if (!verified) return;
     _alias = value.trim();
     storage.save(nameKey, _alias);
     notifyListeners();

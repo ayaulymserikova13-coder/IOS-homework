@@ -11,7 +11,6 @@ class CartItemTile extends StatelessWidget {
   const CartItemTile(this.item, {super.key});
   @override
   Widget build(BuildContext context) {
-    final cart = context.read<CartProvider>();
     final width = (MediaQuery.sizeOf(context).width * .3).clamp(80.0, 155.0);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,20 +59,24 @@ class CartItemTile extends StatelessWidget {
                         icon: const Icon(Icons.remove, size: 18),
                         onPressed: item.quantity == 1
                             ? null
-                            : () => cart.decreaseQuantity(item),
+                            : () => context
+                                  .read<CartProvider>()
+                                  .decreaseQuantity(item),
                       ),
                       Text('${item.quantity}'),
                       IconButton(
                         tooltip: 'Increase',
                         icon: const Icon(Icons.add, size: 18),
-                        onPressed: () => cart.increaseQuantity(item),
+                        onPressed: () =>
+                            context.read<CartProvider>().increaseQuantity(item),
                       ),
                     ],
                   ),
                   IconButton(
                     tooltip: 'Remove',
                     icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: () => cart.removeItem(item),
+                    onPressed: () =>
+                        context.read<CartProvider>().removeItem(item),
                   ),
                 ],
               ),

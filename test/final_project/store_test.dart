@@ -59,18 +59,21 @@ class SortApi extends ApiService {
 }
 
 class SampleAuth extends AuthService {
-  final Account? restored;
+  Account? restored;
   SampleAuth([this.restored]);
   @override
   Future<Account?> restore() async => restored;
   @override
-  Future<Account> login(String username, String password) async => Account(
-    int.parse(username),
-    'Test Customer $username',
-    'test$username@example.org',
-  );
+  Future<Account> login(String username, String password) async =>
+      restored = Account(
+        int.parse(username),
+        'Test Customer $username',
+        'test$username@example.org',
+      );
   @override
-  Future<void> logout() async {}
+  Future<void> logout() async {
+    restored = null;
+  }
 }
 
 void main() {
@@ -156,6 +159,7 @@ void main() {
       SampleAuth(account.user),
     );
     await restarted.restore();
+    expect(restarted.displayName, 'Emily');
     expect(restarted.cart.totalQuantity, 2);
     expect(restarted.favorites.favorites.single.id, other.id);
     await restarted.login('2', 'sample');
@@ -292,6 +296,10 @@ void main() {
     expect(find.text('Sign in'), findsNothing);
     account.rename('Private name');
     await tester.pumpAndSettle();
+    expect(find.text('Private name'), findsOneWidget);
+    expect(find.text('PN'), findsOneWidget);
+    expect(find.text('Test Customer 1'), findsNothing);
+    expect(find.text('test1@example.org'), findsOneWidget);
     await tester.ensureVisible(find.text('Sign out'));
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
@@ -391,9 +399,11 @@ void main() {
       ..addItem(p, 'S')
       ..addItem(p, 'S');
     FavoritesProvider(storage).toggleFavorite(p);
-    ThemeProvider(storage)
-      ..setDarkMode(true)
-      ..rename('Alex');
+    ThemeProvider(storage).setDarkMode(true);
+    final account = AccountProvider(storage, SampleAuth());
+    await account.restore();
+    await account.login('1', 'sample');
+    account.rename('Alex');
     await storage.pending;
     await storage.prefs?.reload();
     final restored = await StorageService.open();
@@ -402,7 +412,9 @@ void main() {
     expect(cart.totalQuantity, 2);
     expect(cart.totalPrice, 24.5);
     expect(FavoritesProvider(restored).favorites.single.title, p.title);
-    expect(ThemeProvider(restored).name, 'Alex');
+    final reopened = AccountProvider(restored, SampleAuth(account.user));
+    await reopened.restore();
+    expect(reopened.displayName, 'Alex');
     expect(ThemeProvider(restored).isDarkMode, true);
   });
   test('broken JSON is ignored', () async {
@@ -508,6 +520,32 @@ void main() {
       2,
     );
   });
+  testWidgets(
+    'offline bag remains available but checkout waits for verification',
+    (tester) async {
+      final auth = SampleAuth(const Account(1, 'Local customer', ''))
+        ..offline = true;
+      final account = AccountProvider(storage, auth);
+      await account.restore();
+      account.cart.addItem(p, 'S');
+      await openBag(tester, account, account.cart);
+      expect(find.text('Enter your delivery details'), findsNothing);
+      expect(find.text('Shopping bag'), findsOneWidget);
+      expect(account.cart.totalQuantity, 1);
+      expect(account.verified, isFalse);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      auth.offline = false;
+      await tester.tap(find.text('Checkout'));
+      await tester.pumpAndSettle();
+      expect(account.verified, isTrue);
+      expect(find.text('Enter your delivery details'), findsOneWidget);
+      expect(find.text(r'Total   $12.25'), findsOneWidget);
+      account.cart.addItem(p, 'S');
+      await tester.pumpAndSettle();
+      expect(find.text(r'Total   $24.50'), findsOneWidget);
+    },
+  );
   testWidgets('cancel checkout sign-in without changing bag or sizes', (
     tester,
   ) async {
@@ -533,13 +571,14 @@ void main() {
       final account = AccountProvider(storage, SampleAuth());
       await account.restore();
       await account.login('2', 'sample');
+      account.rename('Updated name');
       final cart = account.cart..addItem(p, 'S');
       final old = StoreOrder.snapshot(cart.items);
       await storage.saveOrder('guest', old);
       await storage.saveOrder('2', old);
       await openBag(tester, account, cart);
       expect(find.text('Enter your delivery details'), findsOneWidget);
-      expect(find.text('Test Customer 2'), findsOneWidget);
+      expect(find.text('Updated name'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).at(1), '123456789');
       await tester.enterText(find.byType(TextFormField).at(2), 'Example road');
       await tester.tap(find.text('Review order'));
@@ -630,33 +669,32 @@ void main() {
       expect(productIdFromLink(bad), isNull);
     }
   });
-  testWidgets(
-    'Repeated product links return to the catalog in one step',
-    (tester) async {
-      await tester.pumpWidget(ChicApp(storage, SortApi()));
+  testWidgets('Repeated product links return to the catalog in one step', (
+    tester,
+  ) async {
+    await tester.pumpWidget(ChicApp(storage, SortApi()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final id in [2, 4, 4]) {
+      navigator.pushNamed('/product/$id');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Profile'));
-      await tester.pumpAndSettle();
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      for (final id in [2, 4, 4]) {
-        navigator.pushNamed('/product/$id');
-        await tester.pumpAndSettle();
-        expect(
-          tester
-              .widget<ProductDetailScreen>(find.byType(ProductDetailScreen))
-              .product
-              .id,
-          id,
-        );
-      }
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('The Edit'), findsOneWidget);
-      navigator.pushNamed('/product/99999');
-      await tester.pumpAndSettle();
-      expect(find.text('Product not found'), findsOneWidget);
-    },
-  );
+      expect(
+        tester
+            .widget<ProductDetailScreen>(find.byType(ProductDetailScreen))
+            .product
+            .id,
+        id,
+      );
+    }
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('The Edit'), findsOneWidget);
+    navigator.pushNamed('/product/99999');
+    await tester.pumpAndSettle();
+    expect(find.text('Product not found'), findsOneWidget);
+  });
   testWidgets('open a product from a cold start and reject an invalid link', (
     tester,
   ) async {

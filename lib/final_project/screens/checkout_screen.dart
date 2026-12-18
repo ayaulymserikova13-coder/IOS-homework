@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
 import '../models/product.dart';
+import 'sign_in_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final int userId;
@@ -47,6 +48,13 @@ class _CheckoutState extends State<CheckoutScreen> {
       return;
     }
     setState(() => saving = true);
+    if (!await checkSession(context, refresh: true)) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      if (account.user == null) Navigator.pop(context);
+      return;
+    }
+    if (!mounted || account.user?.id != widget.userId) return;
     final order = StoreOrder.snapshot(cart.items);
     final saved = await account.storage.saveOrder(account.owner, order);
     if (saved) cart.clearCart();
@@ -106,7 +114,7 @@ class _CheckoutState extends State<CheckoutScreen> {
               const SizedBox(height: 24),
               const Divider(height: 28),
               Text(
-                'Total   ${money(context.read<CartProvider>().totalPrice)}',
+                'Total   ${money(context.watch<CartProvider>().totalPrice)}',
                 style: headline.copyWith(fontSize: 22),
               ),
               const SizedBox(height: 20),

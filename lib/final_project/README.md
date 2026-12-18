@@ -13,6 +13,17 @@ flutter run -t lib/final_project/main.dart
 
 CHIC shares the native runners, launcher branding and application ID with the coursework. The default Dart entry point is unchanged.
 
+## Native splash and launcher
+
+The **flutter_native_splash** development dependency generates Android and iOS launch resources from `flutter_native_splash.yaml` and the `assets/final_project/splash*.png` monograms. The system appearance selects the native light or dark background before Flutter loads the saved app theme. Android 12 and later use separate artwork. To regenerate after changing the source files, run these commands from the repository root.
+
+```sh
+flutter pub get
+dart run flutter_native_splash:create
+```
+
+Android splash files live under `android/app/src/main/res/drawable*` and `values*`. The custom launcher icons remain in `mipmap-*/ic_launcher.png`. iOS uses `ios/Runner/Base.lproj/LaunchScreen.storyboard` with LaunchImage and LaunchBackground in `ios/Runner/Assets.xcassets`. AppIcon contains the existing iOS launcher icons.
+
 ## Screens
 
 - **Home** loads six fashion categories from [DummyJSON](https://dummyjson.com/products?limit=0). Search waits 400 ms after typing and combines with the category filter. Pull down to refresh or tap Retry after a failed request.
@@ -35,7 +46,7 @@ The After Hours campaign uses a bundled photograph. Headings use locally bundled
 | widgets | Shared grid, photos, hearts and cart rows |
 | theme | Light and dark Material 3 colors |
 
-`main.dart` loads preferences before rendering. **provider** registers ChangeNotifiers with MultiProvider. The UI watches changes and reads providers in callbacks. **http** fetches the catalog in one request and handles authentication. **shared_preferences** stores the theme, name and full product snapshots as local data under the chic prefix. Writes are queued. **flutter_secure_storage** holds only the access token. **flutter_test** supports unit and widget tests. The root pubspec also contains dependencies used by other coursework.
+`main.dart` loads preferences before rendering. **provider** registers ChangeNotifiers with MultiProvider. The UI watches changes and reads providers in callbacks. **http** fetches the catalog in one request and handles authentication. **shared_preferences** stores the theme, name and full product snapshots as local data under the chic prefix. Writes are queued. **flutter_secure_storage** keeps the access token and confirmed account ID, name and email in one record. The password is never stored. **flutter_test** supports unit and widget tests. The root pubspec also contains dependencies used by other coursework.
 
 ## Demo sign-in
 
@@ -83,7 +94,10 @@ flutter test test/final_project
 
 ### Kill App & Restart
 
-As a guest, save a favorite, add two sizes of a dress, increase one quantity and enable Dark Mode. Reopen offline and check both lists, badges and total. Photos may show placeholders. Reconnect and use Retry on Home. Sign in through Profile, edit your display name and save a different selection. Reopen online to validate the session and check account data. Sign out to recover the guest lists. If validation is unavailable, the app shows the guest lists until the account is verified.
+1. As a guest, save a favorite, add two sizes of a dress, increase one quantity and enable Dark Mode. Fully close CHIC. Reopen offline and check both lists, badges and total. Photos may show placeholders.
+2. Reconnect and use Retry on Home. Sign in through Profile, change your display name and save different items. Close and reopen online to verify the account lists, initials and checkout name.
+3. Close and reopen offline. If the network or server is unavailable, CHIC uses the last confirmed secure record for local lists and marks the profile offline. An older token-only installation needs one successful online validation first.
+4. Reconnect and open Personal information, My orders or Checkout to retry verification. Order submission checks the session again. A missing token, HTTP 401/403 or logout returns to guest data without deleting saved lists.
 
 ## Screenshots
 

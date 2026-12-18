@@ -10,6 +10,7 @@ import 'orders_screen.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
   Future<void> editName(BuildContext context) async {
+    if (!await checkSession(context) || !context.mounted) return;
     final account = context.read<AccountProvider>();
     final user = account.user;
     if (user == null) return;
@@ -145,7 +146,7 @@ class ProfileScreen extends StatelessWidget {
                       radius: 32,
                       backgroundColor: colors.secondaryContainer,
                       child: Text(
-                        user.name
+                        account.displayName
                             .trim()
                             .split(RegExp(r'\s+'))
                             .where((word) => word.isNotEmpty)
@@ -165,11 +166,10 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            user.name,
+                            account.displayName,
                             style: headline.copyWith(fontSize: 24),
                           ),
-                          if (account.displayName != user.name)
-                            Text(account.displayName),
+                          if (!account.verified) const Text('Offline'),
                           if (user.email.isNotEmpty)
                             Text(
                               user.email,
@@ -188,14 +188,13 @@ class ProfileScreen extends StatelessWidget {
                   () => editName(context),
                 ),
                 const Divider(),
-                entry(
-                  Icons.receipt_long_outlined,
-                  'My orders',
-                  () => Navigator.push(
+                entry(Icons.receipt_long_outlined, 'My orders', () async {
+                  if (!await checkSession(context) || !context.mounted) return;
+                  Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                  ),
-                ),
+                  );
+                }),
               ],
               const Divider(),
               SwitchListTile(
