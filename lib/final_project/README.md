@@ -101,4 +101,12 @@ flutter test test/final_project
 
 ## Screenshots
 
-Pending device capture of Home, Product, Favorites, Cart, Checkout and Profile in dark mode.
+Captured on a Pixel 6a emulator running Android 14 with a DummyJSON demo account.
+
+| Home | Product details | Favorites |
+| :---: | :---: | :---: |
+| ![CHIC home and dress catalog](../../assets/final_project/screenshots/home.png) | ![Product gallery with size M selected](../../assets/final_project/screenshots/product.png) | ![Wishlist with two dresses](../../assets/final_project/screenshots/favorites.png) |
+
+| Shopping bag | Checkout | Profile · Dark mode |
+| :---: | :---: | :---: |
+| ![Shopping bag and order total](../../assets/final_project/screenshots/cart.png) | ![Demo checkout form](../../assets/final_project/screenshots/checkout.png) | ![Profile in dark mode](../../assets/final_project/screenshots/profile-dark.png) |
